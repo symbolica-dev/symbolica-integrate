@@ -2150,11 +2150,12 @@ fn push_rules_rule_386(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_387(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) lowered the exponent of the first integral by mistake.
     rubi_symb!(symbols; a__, b__, c__, d__, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 387,
         source: "Int[x_*(a_+b_.*x_^2)^p_/(c_+d_.*x_^2),x_Symbol] :=
-          b/(b*c-a*d) \\[Star] Int[x*(a+b*x^2)^(p-1),x] - d/(b*c-a*d) \\[Star] Int[x*(a+b*x^2)^(p+1)/(c+d*x^2),x] /;
+          b/(b*c-a*d) \\[Star] Int[x*(a+b*x^2)^p,x] - d/(b*c-a*d) \\[Star] Int[x*(a+b*x^2)^(p+1)/(c+d*x^2),x] /;
         FreeQ[{a,b,c,d},x] && NeQ[b*c-a*d,0] && LtQ[p,-1] && IntBinomialQ[a,b,c,d,1,1,2,p,-1,x]",
         desc: "Decompose the integrand into a sum of simpler integrals.",
         refs: [],
@@ -2182,7 +2183,7 @@ fn push_rules_rule_387(rules: &mut Vec<RubiRule>) {
         rhs: {
             let determinant = &b__ * &c__ - &a__ * &d__;
             let first_base = &a__ + &b__ * x_.pow(2);
-            let first = rubi_rhs_int(&(x_ * first_base.pow(&p_ - 1)), x_);
+            let first = rubi_rhs_int(&(x_ * first_base.pow(&p_)), x_);
             let second = rubi_rhs_int(
                 &(x_ * first_base.pow(&p_ + 1) / (&c__ + &d__ * x_.pow(2))),
                 x_,

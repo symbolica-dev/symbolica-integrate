@@ -530,11 +530,12 @@ fn push_rules_rule_4946(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_4947(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) used the wrong sign for the cosine term.
     rubi_symb!(symbols; capital_f_, a__, b__, c__, d__, e__, n_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 4947,
         source: "Int[F_^(c_.*(a_.+b_.*x_))*Csc[d_.+e_.*x_]^n_,x_Symbol] :=
-          -b*c*Log[F]*F^(c*(a+b*x))*Csc[d+e x]^(n-2)/(e^2*(n-1)*(n-2)) +
+          -b*c*Log[F]*F^(c*(a+b*x))*Csc[d+e x]^(n-2)/(e^2*(n-1)*(n-2)) -
           F^(c*(a+b*x))*Csc[d+e x]^(n-1)*Cos[d+e x]/(e*(n-1)) /;
         FreeQ[{F,a,b,c,d,e,n},x] && EqQ[b^2*c^2*Log[F]^2+e^2*(n-2)^2,0] && NeQ[n,1] && NeQ[n,2]",
         desc: "Apply the direct antiderivative formula.",
@@ -554,7 +555,7 @@ fn push_rules_rule_4947(rules: &mut Vec<RubiRule>) {
 
             rubi_simp(&(-&b__ * &c__ * capital_f_.log() * &exponential * angle.csc().pow(&n_ - 2)
                     / (e__.pow(2) * (&n_ - 1) * (&n_ - 2))), x_)
-                    + rubi_simp(&(exponential * angle.csc().pow(&n_ - 1) * angle.cos() / (&e__ * (&n_ - 1))), x_)
+                    - rubi_simp(&(exponential * angle.csc().pow(&n_ - 1) * angle.cos() / (&e__ * (&n_ - 1))), x_)
         },
     ));
 }

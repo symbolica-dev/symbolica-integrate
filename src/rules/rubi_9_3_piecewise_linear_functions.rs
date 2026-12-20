@@ -407,6 +407,7 @@ fn push_rules_rule_2599(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_2600(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) treated the powers m and n as constants without checking.
     rubi_symb!(symbols; m_, n_, u_, v_);
     rules.push_rubi_rule(rubi_rule!(
         order: 2600,
@@ -415,7 +416,7 @@ fn push_rules_rule_2600(rules: &mut Vec<RubiRule>) {
           u^(m+1)*v^n/(a*(m+n+1)) -
           n*(b*u-a*v)/(a*(m+n+1)) \\[Star] Int[u^m*v^(n-1),x] /;
          NeQ[b*u-a*v,0]] /;
-        PiecewiseLinearQ[u,v,x] && NeQ[m+n+2,0] && GtQ[n,0] && NeQ[m+n+1,0] &&
+        FreeQ[{m,n},x] && PiecewiseLinearQ[u,v,x] && NeQ[m+n+2,0] && GtQ[n,0] && NeQ[m+n+1,0] &&
           Not[IGtQ[m,0] && (Not[IntegerQ[n]] || LtQ[0,m,n])] &&
           Not[ILtQ[m+n,-2]]",
         desc: "Inverted integration by parts",
@@ -424,7 +425,8 @@ fn push_rules_rule_2600(rules: &mut Vec<RubiRule>) {
         with: [u_, m_, v_, n_, x_],
         optional: [n_],
         when: {
-            rubi_piecewise_linear_pair_q(&u_, &v_, x_)
+            freeq!([m_, n_], x_)
+                && rubi_piecewise_linear_pair_q(&u_, &v_, x_)
                 && neq!(&m_ + &n_ + 2, 0)
                 && gtq!(n_, 0)
                 && neq!(&m_ + &n_ + 1, 0)
@@ -448,6 +450,7 @@ fn push_rules_rule_2600(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_2601(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) treated the powers m and n as constants without checking.
     rubi_symb!(symbols; m_, n_, u_, v_);
     rules.push_rubi_rule(rubi_rule!(
         order: 2601,
@@ -456,13 +459,14 @@ fn push_rules_rule_2601(rules: &mut Vec<RubiRule>) {
           u^(m+1)*v^n/(a*(m+n+1)) -
           n*(b*u-a*v)/(a*(m+n+1)) \\[Star] Int[u^m*v^Simplify[n-1],x] /;
          NeQ[b*u-a*v,0]] /;
-        PiecewiseLinearQ[u,v,x] && NeQ[m+n+1,0] && Not[RationalQ[n]] && SumSimplerQ[n,-1]",
+        FreeQ[{m,n},x] && PiecewiseLinearQ[u,v,x] && NeQ[m+n+1,0] && Not[RationalQ[n]] && SumSimplerQ[n,-1]",
         desc: "Apply a recurrence relation that reduces the integral.",
         refs: [],
         pattern:  rubi_shared_pattern_2(symbols),
         with: [u_, m_, v_, n_, x_],
         when: {
-            rubi_piecewise_linear_pair_q(&u_, &v_, x_)
+            freeq!([m_, n_], x_)
+                && rubi_piecewise_linear_pair_q(&u_, &v_, x_)
                 && neq!(&m_ + &n_ + 1, 0)
                 && !rationalq!(n_)
                 && sum_simplerq!(n_, -1)
@@ -485,6 +489,7 @@ fn push_rules_rule_2601(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_2602(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) treated the powers m and n as constants without checking.
     rubi_symb!(symbols; m_, n_, u_, v_);
     rules.push_rubi_rule(rubi_rule!(
         order: 2602,
@@ -493,13 +498,14 @@ fn push_rules_rule_2602(rules: &mut Vec<RubiRule>) {
           -u^(m+1)*v^(n+1)/((m+1)*(b*u-a*v)) +
           b*(m+n+2)/((m+1)*(b*u-a*v)) \\[Star] Int[u^(m+1)*v^n,x] /;
          NeQ[b*u-a*v,0]] /;
-        PiecewiseLinearQ[u,v,x] && NeQ[m+n+2,0] && LtQ[m,-1]",
+        FreeQ[{m,n},x] && PiecewiseLinearQ[u,v,x] && NeQ[m+n+2,0] && LtQ[m,-1]",
         desc: "Integration by parts",
         refs: [],
         pattern:  rubi_shared_pattern_2(symbols),
         with: [u_, m_, v_, n_, x_],
         when: {
-            rubi_piecewise_linear_pair_q(&u_, &v_, x_)
+            freeq!([m_, n_], x_)
+                && rubi_piecewise_linear_pair_q(&u_, &v_, x_)
                 && neq!(&m_ + &n_ + 2, 0)
                 && ltq!(m_, -1)
                 && {
@@ -519,6 +525,7 @@ fn push_rules_rule_2602(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_2603(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) treated the powers m and n as constants without checking.
     rubi_symb!(symbols; m_, n_, u_, v_);
     rules.push_rubi_rule(rubi_rule!(
         order: 2603,
@@ -527,13 +534,14 @@ fn push_rules_rule_2603(rules: &mut Vec<RubiRule>) {
           -u^(m+1)*v^(n+1)/((m+1)*(b*u-a*v)) +
           b*(m+n+2)/((m+1)*(b*u-a*v)) \\[Star] Int[u^Simplify[m+1]*v^n,x] /;
          NeQ[b*u-a*v,0]] /;
-        PiecewiseLinearQ[u,v,x] && Not[RationalQ[m]] && SumSimplerQ[m,1]",
+        FreeQ[{m,n},x] && PiecewiseLinearQ[u,v,x] && Not[RationalQ[m]] && SumSimplerQ[m,1]",
         desc: "Apply a recurrence relation that reduces the integral.",
         refs: [],
         pattern:  rubi_shared_pattern_2(symbols),
         with: [u_, m_, v_, n_, x_],
         when: {
-            rubi_piecewise_linear_pair_q(&u_, &v_, x_)
+            freeq!([m_, n_], x_)
+                && rubi_piecewise_linear_pair_q(&u_, &v_, x_)
                 && !rationalq!(m_)
                 && sum_simplerq!(m_, 1)
                 && {
@@ -554,6 +562,7 @@ fn push_rules_rule_2603(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_2604(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) treated the powers m and n as constants without checking.
     rubi_symb!(symbols; m_, n_, u_, v_);
     rules.push_rubi_rule(rubi_rule!(
         order: 2604,
@@ -561,13 +570,14 @@ fn push_rules_rule_2604(rules: &mut Vec<RubiRule>) {
           With[{a=Simplify[D[u,x]],b=Simplify[D[v,x]]},
           u^m*v^(n+1)/(b*(n+1)*(b*u/(b*u-a*v))^m)*Hypergeometric2F1[-m,n+1,n+2,-a*v/(b*u-a*v)] /;
          NeQ[b*u-a*v,0]] /;
-        PiecewiseLinearQ[u,v,x] && Not[IntegerQ[m]] && Not[IntegerQ[n]]",
+        FreeQ[{m,n},x] && PiecewiseLinearQ[u,v,x] && Not[IntegerQ[m]] && Not[IntegerQ[n]]",
         desc: "Apply the direct antiderivative formula.",
         refs: [],
         pattern:  rubi_shared_pattern_2(symbols),
         with: [u_, m_, v_, n_, x_],
         when: {
-            rubi_piecewise_linear_pair_q(&u_, &v_, x_)
+            freeq!([m_, n_], x_)
+                && rubi_piecewise_linear_pair_q(&u_, &v_, x_)
                 && !integerq!(m_)
                 && !integerq!(n_)
                 && {

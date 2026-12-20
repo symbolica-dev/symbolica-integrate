@@ -3436,12 +3436,16 @@ fn push_rules_rule_2724(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_2725(rules: &mut Vec<RubiRule>) {
+    // The upstream normalization is incorrect if it combines principal logs
+    // into Log[F*G] or Log[F/G]. Keep the separate bases for a constant slope.
     rubi_symb!(capital_f_, capital_g_, u__, v_, w_);
     rules.push_rubi_rule(rubi_rule!(
         order: 2725,
         source: "Int[u_.*F_^v_*G_^w_,x_Symbol] :=
           With[{z=v*Log[F]+w*Log[G]},
-          Int[u*NormalizeIntegrand[E^z,x],x] /;
+          If[FreeQ[u,x] && PolynomialQ[z,x] && LeQ[Exponent[z,x],1],
+            If[EqQ[D[z,x],0], x*u*F^v*G^w, u*F^v*G^w/D[z,x]],
+            Int[u*NormalizeIntegrand[E^z,x],x]] /;
          BinomialQ[z,x] || PolynomialQ[z,x] && LeQ[Exponent[z,x],2]] /;
         FreeQ[{F,G},x]",
         desc: "Algebraic simplification",
@@ -3460,10 +3464,18 @@ fn push_rules_rule_2725(rules: &mut Vec<RubiRule>) {
         },
         rhs: {
             let z = &v_ * rubi_log(&capital_f_) + &w_ * rubi_log(&capital_g_);
-            let normalized = rubi_normalize_exponential_integrand(&z, x_);
-            let recursive_integrand = u__ * normalized;
-
-            rubi_rhs_int(&recursive_integrand, x_)
+            if freeq!(u__, x_) && let Some(terms) = collect_polynomial_terms(&z, x_)
+                && terms.keys().all(|&degree| degree == 0 || degree == 1)
+            {
+                let original = u__ * capital_f_.pow(v_) * capital_g_.pow(w_);
+                match terms.get(&1) {
+                    Some(slope) if !slope.is_zero() => original / slope,
+                    _ => original * x_,
+                }
+            } else {
+                let normalized = rubi_normalize_exponential_integrand(&z, x_);
+                rubi_rhs_int(&(u__ * normalized), x_)
+            }
         },
     ));
 }

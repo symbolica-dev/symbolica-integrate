@@ -561,12 +561,13 @@ fn push_rules_rule_446(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_447(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) divided by a power of e instead of the monomial scale g.
     rubi_symb!(symbols; a__, b__, c__, d__, e__, f__, g__, m_, p_, q_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 447,
         source: "Int[(g_.*x_)^m_.*(a_+b_.*x_^2)^p_.*(c_+d_.*x_^2)^q_.*(e_+f_.*x_^2),x_Symbol] :=
           e \\[Star] Int[(g*x)^m*(a+b*x^2)^p*(c+d*x^2)^q,x] +
-          f/e^2 \\[Star] Int[(g*x)^(m+2)*(a+b*x^2)^p*(c+d*x^2)^q,x] /;
+          f/g^2 \\[Star] Int[(g*x)^(m+2)*(a+b*x^2)^p*(c+d*x^2)^q,x] /;
         FreeQ[{a,b,c,d,e,f,g,m,p,q},x]",
         desc: "Decompose the integrand into a sum of simpler integrals.",
         refs: [],
@@ -581,18 +582,19 @@ fn push_rules_rule_447(rules: &mut Vec<RubiRule>) {
             let first = rubi_rhs_int(&((&g__ * x_).pow(&m_) * &common), x_);
             let second = rubi_rhs_int(&((&g__ * x_).pow(&m_ + 2) * common), x_);
             rubi_star(&e__, first)
-                    + rubi_star(&f__ / e__.pow(2), second)
+                    + rubi_star(&f__ / g__.pow(2), second)
         },
     ));
 }
 
 fn push_rules_rule_448(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) divided by a power of e instead of the monomial scale g.
     rubi_symb!(symbols; a__, b__, c__, d__, e__, f__, g__, m_, p_, q_, r_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 448,
         source: "Int[(g_.*x_)^m_.*(a_+b_.*x_^2)^p_.*(c_+d_.*x_^2)^q_.*(e_+f_.*x_^2)^r_.,x_Symbol] :=
           e \\[Star] Int[(g*x)^m*(a+b*x^2)^p*(c+d*x^2)^q*(e+f*x^2)^(r-1),x] +
-          f/e^2 \\[Star] Int[(g*x)^(m+2)*(a+b*x^2)^p*(c+d*x^2)^q*(e+f*x^2)^(r-1),x] /;
+          f/g^2 \\[Star] Int[(g*x)^(m+2)*(a+b*x^2)^p*(c+d*x^2)^q*(e+f*x^2)^(r-1),x] /;
         FreeQ[{a,b,c,d,e,f,g,m,p,q},x] && IGtQ[r,0]",
         desc: "Decompose the integrand into a sum of simpler integrals.",
         refs: [],
@@ -611,7 +613,7 @@ fn push_rules_rule_448(rules: &mut Vec<RubiRule>) {
             let first = rubi_rhs_int(&((&g__ * x_).pow(&m_) * &common), x_);
             let second = rubi_rhs_int(&((&g__ * x_).pow(&m_ + 2) * common), x_);
             rubi_star(&e__, first)
-                    + rubi_star(&f__ / e__.pow(2), second)
+                    + rubi_star(&f__ / g__.pow(2), second)
         },
     ));
 }

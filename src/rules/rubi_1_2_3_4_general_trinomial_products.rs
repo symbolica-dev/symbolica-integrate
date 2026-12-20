@@ -1039,12 +1039,13 @@ fn push_rules_rule_1816(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_1817(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) did not raise f to the corresponding powers of x.
     rubi_symb!(symbols; a__, c__, d__, e__, f__, m_, n_, n2_, p_, q_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 1817,
         source: "Int[(f_.*x_)^m_*(d_+e_.*x_^n_)^q_.*(a_+c_.*x_^n2_.)^p_,x_Symbol] :=
           With[{k=Denominator[m]},
-          k/f \\[Star] Subst[Int[x^(k*(m+1)-1)*(d+e*x^(k*n)/f)^q*(a+c*x^(2*k*n)/f)^p,x],x,(f*x)^(1/k)]] /;
+          k/f \\[Star] Subst[Int[x^(k*(m+1)-1)*(d+e*x^(k*n)/f^n)^q*(a+c*x^(2*k*n)/f^(2*n))^p,x],x,(f*x)^(1/k)]] /;
         FreeQ[{a,c,d,e,f,p,q},x] && EqQ[n2,2*n] && IGtQ[n,0] && FractionQ[m] && IntegerQ[p]",
         desc: "Integration by substitution",
         refs: [],
@@ -1065,8 +1066,8 @@ fn push_rules_rule_1817(rules: &mut Vec<RubiRule>) {
             let sub = substitution_guard.symbol();
             let sub_atom = Atom::var(sub);
             let transformed_integrand = sub_atom.pow(&k * (&m_ + 1) - Atom::num(1))
-                * (&d__ + &e__ * sub_atom.pow(&k * &n_) / &f__).pow(&q_)
-                * (&a__ + &c__ * sub_atom.pow(Atom::num(2) * &k * &n_) / &f__).pow(&p_);
+                * (&d__ + &e__ * sub_atom.pow(&k * &n_) / f__.pow(&n_)).pow(&q_)
+                * (&a__ + &c__ * sub_atom.pow(Atom::num(2) * &k * &n_) / f__.pow(Atom::num(2) * &n_)).pow(&p_);
             let transformed = rubi_rhs_int(&transformed_integrand, sub);
             let replacement = (&f__ * x_).pow(Atom::num(1) / Atom::num(k_i));
 
@@ -3691,22 +3692,23 @@ fn push_rules_rule_1889(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_1890(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) treated a variable exponent q as a constant.
     rubi_symb!(a__, c__, d__, e__, m_, n_, n2_, p_, q_, u__, w__);
     rules.push_rubi_rule(rubi_rule!(
         order: 1890,
         source: "Int[u_^m_.*(d_+e_.*v_^n_)^q_.*(a_+c_.*v_^n2_.)^p_.,x_Symbol] :=
           u^m/(Coefficient[v,x,1]*v^m) \\[Star] Subst[Int[x^m*(d+e*x^n)^q*(a+c*x^(2*n))^p,x],x,v] /;
-        FreeQ[{a,c,d,e,m,n,p},x] && EqQ[n2,2*n] && LinearPairQ[u,v,x] && NeQ[v,x]",
+        FreeQ[{a,c,d,e,m,n,p,q},x] && EqQ[n2,2*n] && LinearPairQ[u,v,x] && NeQ[v,x]",
         desc: "Integration by substitution and piecewise constant extraction",
         refs: [],
         pattern: u__.pow(m_) * (d__ + e__ * w__.pow(n_)).pow(q_) * (a__ + c__ * w__.pow(n2_)).pow(p_),
         with: [u__, m_, d__, e__, w__, n_, q_, a__, c__, n2_, p_, x_],
         optional: [m_, e__, q_, c__, n2_, p_],
         x_dep: [u__, w__],
-        x_free: [a__, c__, d__, e__, m_, n_, p_],
+        x_free: [a__, c__, d__, e__, m_, n_, p_, q_],
         x_linear: [u__, w__],
         when: {
-            freeq!([a__, c__, d__, e__, m_, n_, p_], x_)
+            freeq!([a__, c__, d__, e__, m_, n_, p_, q_], x_)
                 && eqq!(n2_, Atom::num(2) * &n_)
                 && rubi_linear_pair_q(&u__, &w__, x_)
                 && neq!(w__, x_)

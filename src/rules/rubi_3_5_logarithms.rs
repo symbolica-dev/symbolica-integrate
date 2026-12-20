@@ -576,10 +576,11 @@ fn push_rules_rule_3013(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_3014(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) allowed a = 0 in a denominator that can then vanish.
     rubi_symb!(a__, c__, d__, e__, f__, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 3014,
-        source: "Int[Log[d_.+e_.*x_+f_.*Sqrt[a_.+c_.*x_^2]],x_Symbol] :=
+        source: "Int[Log[d_.+e_.*x_+f_.*Sqrt[a_+c_.*x_^2]],x_Symbol] :=
           x*Log[d+e*x+f*Sqrt[a+c*x^2]] -
           a*c*f^2 \\[Star] Int[x/(d*e*(a+c*x^2)+f*(a*e-c*d*x)*Sqrt[a+c*x^2]),x] /;
         FreeQ[{a,c,d,e,f},x] && EqQ[e^2-c*f^2,0]",
@@ -587,9 +588,10 @@ fn push_rules_rule_3014(rules: &mut Vec<RubiRule>) {
         refs: [],
         pattern: (d__ + e__ * x_ + f__ * (a__ + c__ * x_.pow(2)).sqrt()).log(),
         with: [d__, e__, f__, a__, c__, x_],
-        optional: [d__, e__, f__, a__, c__],
+        optional: [d__, e__, f__, c__],
         when: {
             freeq!([a__, c__, d__, e__, f__], x_)
+                && neq!(a__, 0)
                 && eqq!(e__.pow(2) - &c__ * f__.pow(2), 0)
         },
         rhs: {
@@ -655,10 +657,11 @@ fn push_rules_rule_3015(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_3016(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) allowed a = 0 in a denominator that can then vanish.
     rubi_symb!(a__, c__, d__, e__, f__, g__, m_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 3016,
-        source: "Int[(g_.*x_)^m_.*Log[d_.+e_.*x_+f_.*Sqrt[a_.+c_.*x_^2]],x_Symbol] :=
+        source: "Int[(g_.*x_)^m_.*Log[d_.+e_.*x_+f_.*Sqrt[a_+c_.*x_^2]],x_Symbol] :=
           (g*x)^(m+1)*Log[d+e*x+f*Sqrt[a+c*x^2]]/(g*(m+1)) -
           a*c*f^2/(g*(m+1)) \\[Star] Int[(g*x)^(m+1)/(d*e*(a+c*x^2)+f*(a*e-c*d*x)*Sqrt[a+c*x^2]),x] /;
         FreeQ[{a,c,d,e,f,g,m},x] && EqQ[e^2-c*f^2,0] && NeQ[m,-1] && IntegerQ[2*m]",
@@ -667,9 +670,10 @@ fn push_rules_rule_3016(rules: &mut Vec<RubiRule>) {
         pattern: (g__ * x_).pow(m_)
             * (d__ + e__ * x_ + f__ * (a__ + c__ * x_.pow(2)).sqrt()).log(),
         with: [g__, m_, d__, e__, f__, a__, c__, x_],
-        optional: [g__, m_, d__, e__, f__, a__, c__],
+        optional: [g__, m_, d__, e__, f__, c__],
         when: {
             freeq!([a__, c__, d__, e__, f__, g__, m_], x_)
+                && neq!(a__, 0)
                 && eqq!(e__.pow(2) - &c__ * f__.pow(2), 0)
                 && neq!(m_, -1)
                 && integerq!(Atom::num(2) * &m_)
@@ -1336,6 +1340,7 @@ fn push_rules_rule_3038(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_3039(rules: &mut Vec<RubiRule>) {
+    // Port correction: antiderivative simplification would discard the new integrand.
     rubi_symb!(u__);
     rules.push_rubi_rule(rubi_rule!(
         order: 3039,
@@ -1354,12 +1359,8 @@ fn push_rules_rule_3039(rules: &mut Vec<RubiRule>) {
         },
         rhs: {
             let lst = rubi_function_of_log(&rubi_cancel(&(x_ * &u__)), x_).rubi_rhs();
-            let substitution_guard = fresh_substitution_symbol().rubi_rhs();
-            let substitution_symbol = substitution_guard.symbol();
-            let transformed_integrand =
-                rubi_subst(&lst.function, x_, Atom::var(substitution_symbol));
-            let transformed_primitive =
-                rubi_rhs_int(&transformed_integrand, substitution_symbol);
+            let substitution_symbol = lst.variable.symbol();
+            let transformed_primitive = rubi_rhs_int(&lst.function, substitution_symbol);
             let substituted = rubi_subst(
                 &transformed_primitive,
                 substitution_symbol,

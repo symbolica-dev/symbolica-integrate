@@ -1767,11 +1767,12 @@ fn push_rules_rule_984(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_985(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) lowered the exponent of the first integral by mistake.
     rubi_symb!(symbols; a__, b__, c__, d__, n_, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 985,
         source: "Int[x_*(a_+b_.*x_^n_)^p_/(c_+d_.*x_^n_),x_Symbol] :=
-          b/(b*c-a*d) \\[Star] Int[x*(a+b*x^n)^(p-1),x] - d/(b*c-a*d) \\[Star] Int[x*(a+b*x^n)^(p+1)/(c+d*x^n),x] /;
+          b/(b*c-a*d) \\[Star] Int[x*(a+b*x^n)^p,x] - d/(b*c-a*d) \\[Star] Int[x*(a+b*x^n)^(p+1)/(c+d*x^n),x] /;
         FreeQ[{a,b,c,d},x] && NeQ[b*c-a*d,0] && IGtQ[n,0] && LtQ[p,-1] && IntBinomialQ[a,b,c,d,1,1,n,p,-1,x]",
         desc: "Algebraic expansion",
         refs: [],
@@ -1793,7 +1794,7 @@ fn push_rules_rule_985(rules: &mut Vec<RubiRule>) {
             let det = &b__ * &c__ - &a__ * &d__;
             let first_base = &a__ + &b__ * x_.pow(&n_);
             let second_base = &c__ + &d__ * x_.pow(&n_);
-            let first_integrand = x_ * first_base.pow(&p_ - Atom::num(1));
+            let first_integrand = x_ * first_base.pow(&p_);
             let second_integrand = x_ * first_base.pow(&p_ + Atom::num(1)) / second_base;
             let first = rubi_rhs_int(&first_integrand, x_);
             let second = rubi_rhs_int(&second_integrand, x_);

@@ -61,11 +61,12 @@ fn push_rules_rule_5150(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_5151(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) divided by b*c*Sqrt[d] twice.
     rubi_symb!(a__, b__, c__, d__, e__, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 5151,
         source: "Int[1/(Sqrt[d_+e_.*x_^2]*(a_.+b_.*ArcCos[c_.*x_])),x_Symbol] :=
-          -1/(b*c)*Simp[Sqrt[1-c^2*x^2]/Sqrt[d+e*x^2]]*Log[a+b*ArcCos[c*x]]/(b*c*Sqrt[d]) /;
+          -1/(b*c)*Simp[Sqrt[1-c^2*x^2]/Sqrt[d+e*x^2]]*Log[a+b*ArcCos[c*x]] /;
         FreeQ[{a,b,c,d,e},x] && EqQ[c^2*d+e,0]",
         desc: "Piecewise constant extraction and integration by substitution",
         refs: [],

@@ -219,6 +219,7 @@ fn push_rules_rule_2444(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_2445(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) omitted the contribution of x^j to the remainder.
     rubi_symb!(symbols; a__, b__, c__, j_, m_, n_, p_, pq__, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 2445,
@@ -226,7 +227,7 @@ fn push_rules_rule_2445(rules: &mut Vec<RubiRule>) {
           With[{q=Expon[Pq,x]},
             With[{Pqq=Coeff[Pq,x,q]},
             Pqq*(c*x)^(m+q-n+1)*(a*x^j+b*x^n)^(p+1)/(b*c^(q-n+1)*(m+q+n*p+1)) +
-            Int[(c*x)^m*ExpandToSum[Pq-Pqq*x^q-a*Pqq*(m+q-n+1)*x^(q-n)/(b*(m+q+n*p+1)),x]*(a*x^j+b*x^n)^p,x]] /;
+            Int[(c*x)^m*ExpandToSum[Pq-Pqq*x^q-a*Pqq*(m+q-n+j*(p+1)+1)*x^(q-n+j)/(b*(m+q+n*p+1)),x]*(a*x^j+b*x^n)^p,x]] /;
           GtQ[q,n-1] && NeQ[m+q+n*p+1,0] && (IntegerQ[2*p] || IntegerQ[p+(q+1)/(2*n)])] /;
         FreeQ[{a,b,c,m,p},x] && PolyQ[Pq,x] && Not[IntegerQ[p]] && IGtQ[j,0] && IGtQ[n,0] && LtQ[j,n]",
         desc: "Expand the integrand and integrate the resulting terms.",
@@ -262,7 +263,7 @@ fn push_rules_rule_2445(rules: &mut Vec<RubiRule>) {
                 / direct_denominator;
             let payload = &pq__
                 - &pqq * x_.pow(&q)
-                - &a__ * &pqq * (&m_ + &q - &n_ + Atom::num(1)) * x_.pow(&q - &n_)
+                - &a__ * &pqq * (&m_ + &q - &n_ + &j_ * (&p_ + 1) + 1) * x_.pow(&q - &n_ + &j_)
                     / (&b__ * &denominator_factor);
             let expanded_to_sum = rubi_expand_to_sum(&payload, x_);
             let recursive_integrand =

@@ -654,12 +654,13 @@ fn push_rules_rule_7078(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_7079(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) substituted the integrand without first integrating it.
     rubi_symb!(capital_f_, a__, b__, c__, d__, n_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 7079,
         source: "Int[F_[d_.*(a_.+b_.*Log[c_.*x_^n_.])]/x_,x_Symbol] :=
-          1/n \\[Star] Subst[F[d*(a+b*x)],x,Log[c*x^n]] /;
-        FreeQ[{a,b,c,d,n},x] && MemberQ[{SinIntegral,CosIntegral},x]",
+          1/n \\[Star] Subst[Int[F[d*(a+b*x)],x],x,Log[c*x^n]] /;
+        FreeQ[{a,b,c,d,n},x] && MemberQ[{SinIntegral,CosIntegral},F]",
         desc: "Integration by substitution",
         refs: [],
         pattern: capital_f_.call(d__ * (a__ + b__ * (c__ * x_.pow(n_)).log()))
@@ -669,7 +670,7 @@ fn push_rules_rule_7079(rules: &mut Vec<RubiRule>) {
         when: {
             freeq!([a__, b__, c__, d__, n_], x_)
                 && rubi_function_head_member_q(
-                    x_,
+                    &capital_f_,
                     &[
                         rubi_symbols().sin_integral,
                         rubi_symbols().cos_integral,
@@ -682,7 +683,8 @@ fn push_rules_rule_7079(rules: &mut Vec<RubiRule>) {
             let sub_atom = Atom::var(sub);
             let payload =
                 rubi_function_head_symbol(&capital_f_).rubi_rhs().call(&d__ * (&a__ + &b__ * sub_atom));
-            rubi_star(Atom::num(1) / &n_, rubi_subst(&payload, sub, (&c__ * x_.pow(&n_)).log()))
+            let primitive = rubi_rhs_int(&payload, sub);
+            rubi_star(Atom::num(1) / &n_, rubi_subst(&primitive, sub, (&c__ * x_.pow(&n_)).log()))
         },
     ));
 }

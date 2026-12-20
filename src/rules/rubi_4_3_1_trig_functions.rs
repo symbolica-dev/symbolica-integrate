@@ -9922,17 +9922,18 @@ fn push_rules_rule_4173(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_4174(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) mixed tangent and cotangent in the same trinomial.
     rubi_symb!(a__, b__, c__, d__, e__, m_, n_, n2_, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 4174,
-        source: "Int[cos[d_.+e_.*x_]^m_.*(a_.+b_.*cot[d_.+e_.*x_]^n_.+c_.*tan[d_.+e_.*x_]^n2_.)^p_.,x_Symbol] :=
+        source: "Int[cos[d_.+e_.*x_]^m_.*(a_.+b_.*cot[d_.+e_.*x_]^n_.+c_.*cot[d_.+e_.*x_]^n2_.)^p_.,x_Symbol] :=
           Module[{g=FreeFactors[Sin[d+e*x],x]},
           g/e \\[Star] Subst[Int[(1-g^2*x^2)^((m-1)/2)*ExpandToSum[a*(g*x)^(2*n)+b*(g*x)^n*(1-g^2*x^2)^(n/2)+c*(1-g^2*x^2)^n,x]^p/(g*x)^(2*n*p),x],x,Sin[d+e*x]/g]] /;
         FreeQ[{a,b,c,d,e},x] && EqQ[n2,2*n] && IntegerQ[(m-1)/2] && IntegerQ[n/2] && IntegerQ[p]",
         desc: "Integration by substitution",
         refs: [],
         pattern: i_cos(d__ + e__ * x_).pow(m_)
-            * (a__ + b__ * i_cot(d__ + e__ * x_).pow(n_) + c__ * i_tan(d__ + e__ * x_).pow(n2_)).pow(p_),
+            * (a__ + b__ * i_cot(d__ + e__ * x_).pow(n_) + c__ * i_cot(d__ + e__ * x_).pow(n2_)).pow(p_),
         with: [d__, e__, m_, a__, b__, n_, c__, n2_, p_, x_],
         optional: [d__, e__, m_, a__, b__, n_, c__, n2_, p_],
         when: {
@@ -10432,12 +10433,13 @@ fn push_rules_rule_4188(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_4189(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) reversed the substitution sign and split a fractional power.
     rubi_symb!(symbols; a__, b__, c__, d__, e__, m_, n_, n2_, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 4189,
         source: "Int[cot[d_.+e_.*x_]^m_.*(a_.+b_.*tan[d_.+e_.*x_]^n_+c_.*tan[d_.+e_.*x_]^n2_)^p_.,x_Symbol] :=
           Module[{g=FreeFactors[Cot[d+e*x],x]},
-          g/e \\[Star] Subst[Int[(g*x)^(m-2*n*p)*(c+b*(g*x)^n+a*(g*x)^(2*n))^p/(1+g^2*x^2),x],x,Cot[d+e*x]/g]] /;
+          -g/e \\[Star] Subst[Int[(g*x)^m*(a+b/(g*x)^n+c/(g*x)^(2*n))^p/(1+g^2*x^2),x],x,Cot[d+e*x]/g]] /;
         FreeQ[{a,b,c,d,e,m,p},x] && EqQ[n2,2*n] && NeQ[b^2-4*a*c,0] && IntegerQ[n/2]",
         desc: "Integration by substitution",
         refs: [],
@@ -10456,25 +10458,26 @@ fn push_rules_rule_4189(rules: &mut Vec<RubiRule>) {
             let z = Atom::var(sub);
             let cot = (&d__ + &e__ * x_).cot();
             let g = rubi_free_factors(&cot, x_);
+            let t = &g * &z;
+            let base = &a__ + &b__ / t.pow(&n_) + &c__ / t.pow(Atom::num(2) * &n_);
             let transformed = rubi_rhs_int(
-                &((&g * &z).pow(&m_ - Atom::num(2) * &n_ * &p_)
-                    * (&c__ + &b__ * (&g * &z).pow(&n_) + &a__ * (&g * &z).pow(Atom::num(2) * &n_)).pow(&p_)
-                    / (Atom::num(1) + g.pow(2) * z.pow(2))),
+                &(t.pow(&m_) * base.pow(&p_) / (Atom::num(1) + t.pow(2))),
                 sub,
             );
 
-            rubi_star(&g / &e__, rubi_subst(&transformed, sub, cot / &g))
+            rubi_star(-&g / &e__, rubi_subst(&transformed, sub, cot / &g))
         },
     ));
 }
 
 fn push_rules_rule_4190(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) reversed the substitution sign and split a fractional power.
     rubi_symb!(symbols; a__, b__, c__, d__, e__, m_, n_, n2_, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 4190,
         source: "Int[tan[d_.+e_.*x_]^m_.*(a_.+b_.*cot[d_.+e_.*x_]^n_+c_.*cot[d_.+e_.*x_]^n2_)^p_.,x_Symbol] :=
           Module[{g=FreeFactors[Tan[d+e*x],x]},
-          -g/e \\[Star] Subst[Int[(g*x)^(m-2*n*p)*(c+b*(g*x)^n+a*(g*x)^(2*n))^p/(1+g^2*x^2),x],x,Tan[d+e*x]/g]] /;
+          g/e \\[Star] Subst[Int[(g*x)^m*(a+b/(g*x)^n+c/(g*x)^(2*n))^p/(1+g^2*x^2),x],x,Tan[d+e*x]/g]] /;
         FreeQ[{a,b,c,d,e,m,p},x] && EqQ[n2,2*n] && NeQ[b^2-4*a*c,0] && IntegerQ[n/2]",
         desc: "Integration by substitution",
         refs: [],
@@ -10493,14 +10496,14 @@ fn push_rules_rule_4190(rules: &mut Vec<RubiRule>) {
             let z = Atom::var(sub);
             let tan = (&d__ + &e__ * x_).tan();
             let g = rubi_free_factors(&tan, x_);
+            let t = &g * &z;
+            let base = &a__ + &b__ / t.pow(&n_) + &c__ / t.pow(Atom::num(2) * &n_);
             let transformed = rubi_rhs_int(
-                &((&g * &z).pow(&m_ - Atom::num(2) * &n_ * &p_)
-                    * (&c__ + &b__ * (&g * &z).pow(&n_) + &a__ * (&g * &z).pow(Atom::num(2) * &n_)).pow(&p_)
-                    / (Atom::num(1) + g.pow(2) * z.pow(2))),
+                &(t.pow(&m_) * base.pow(&p_) / (Atom::num(1) + t.pow(2))),
                 sub,
             );
 
-            rubi_star(-&g / &e__, rubi_subst(&transformed, sub, tan / &g))
+            rubi_star(&g / &e__, rubi_subst(&transformed, sub, tan / &g))
         },
     ));
 }

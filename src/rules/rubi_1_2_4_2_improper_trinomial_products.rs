@@ -190,13 +190,14 @@ fn push_rules_rule_1963(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_1964(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) assumed consecutive powers without testing q = n-1.
     rubi_symb!(symbols; a__, b__, c__, m_, n_, p_, q_, r_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 1964,
         source: "Int[x_^m_.*(a_.*x_^q_.+b_.*x_^n_.+c_.*x_^r_.)^p_,x_Symbol] :=
           x^(m-n)*(a*x^(n-1)+b*x^n+c*x^(n+1))^(p+1)/(2*c*(p+1)) -
           b/(2*c) \\[Star] Int[x^(m-1)*(a*x^(n-1)+b*x^n+c*x^(n+1))^p,x] /;
-        FreeQ[{a,b,c},x] && EqQ[r,2*n-q] && PosQ[n-q] && Not[IntegerQ[p]] && NeQ[b^2-4*a*c,0] && IGtQ[n,0] &&
+        FreeQ[{a,b,c},x] && EqQ[r,2*n-q] && EqQ[q,n-1] && PosQ[n-q] && Not[IntegerQ[p]] && NeQ[b^2-4*a*c,0] && IGtQ[n,0] &&
           RationalQ[m,p,q] && EqQ[m+p*(n-1)-1,0]",
         desc: "Apply a recurrence relation that reduces the integral.",
         refs: [],
@@ -206,6 +207,7 @@ fn push_rules_rule_1964(rules: &mut Vec<RubiRule>) {
         when: {
             freeq!([a__, b__, c__], x_)
                 && eqq!(r_, Atom::num(2) * &n_ - &q_)
+                && eqq!(q_, &n_ - 1)
                 && posq!(&n_ - &q_)
                 && !integerq!(p_)
                 && neq!(b__.pow(2) - Atom::num(4) * &a__ * &c__, 0)

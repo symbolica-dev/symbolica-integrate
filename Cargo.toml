@@ -1,9 +1,9 @@
 [package]
 name = "symbolica-integrate"
-version = "2.0.2"
+version = "2.0.3"
 authors = ["Ben Ruijl <ben@symbolica.io>"]
 edition = "2024"
-rust-version = "1.89"
+rust-version = "1.96"
 description = "Symbolic integration for Symbolica, based on the Rubi integration rules"
 repository = "https://github.com/symbolica-dev/symbolica-integrate"
 homepage = "https://symbolica.io"
@@ -44,7 +44,8 @@ compressed-step-metadata = ["steps", "dep:brotli", "dep:proc-macro2", "dep:syn"]
 
 [dependencies]
 brotli = { version = "8", optional = true }
-symbolica = { version = "3", default-features = false }
+
+symbolica = { version = "3.0.1", default-features = false }
 
 [build-dependencies]
 brotli = { version = "8", optional = true }

@@ -1787,20 +1787,21 @@ fn push_rules_rule_5456(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_5457(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) treated a variable exponent p as a constant.
     rubi_symb!(symbols; a__, b__, c__, d_, e__, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 5457,
         source: "Int[x_*(a_.+b_.*ArcTan[c_.*x_])^p_/(d_+e_.*x_^2),x_Symbol] :=
           x*(a+b*ArcTan[c*x])^(p+1)/(b*c*d*(p+1)) -
           1/(b*c*d*(p+1)) \\[Star] Int[(a+b*ArcTan[c*x])^(p+1),x] /;
-        FreeQ[{a,b,c,d,e},x] && EqQ[e,c^2*d] && Not[IGtQ[p,0]] && NeQ[p,-1]",
+        FreeQ[{a,b,c,d,e,p},x] && EqQ[e,c^2*d] && Not[IGtQ[p,0]] && NeQ[p,-1]",
         desc: "Integration by parts",
         refs: [],
         pattern:  rubi_shared_pattern_24(symbols),
         with: [a__, b__, c__, p_, d_, e__, x_],
         optional: [a__, b__, c__, e__],
         when: {
-            freeq!([a__, b__, c__, d_, e__], x_)
+            freeq!([a__, b__, c__, d_, e__, p_], x_)
                 && eqq!(e__, c__.pow(2) * &d_)
                 && !igtq!(p_, 0)
                 && neq!(p_, -1)
@@ -1814,20 +1815,21 @@ fn push_rules_rule_5457(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_5458(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) treated a variable exponent p as a constant.
     rubi_symb!(symbols; a__, b__, c__, d_, e__, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 5458,
         source: "Int[x_*(a_.+b_.*ArcCot[c_.*x_])^p_/(d_+e_.*x_^2),x_Symbol] :=
           -x*(a+b*ArcCot[c*x])^(p+1)/(b*c*d*(p+1)) +
           1/(b*c*d*(p+1)) \\[Star] Int[(a+b*ArcCot[c*x])^(p+1),x] /;
-        FreeQ[{a,b,c,d,e},x] && EqQ[e,c^2*d] && Not[IGtQ[p,0]] && NeQ[p,-1]",
+        FreeQ[{a,b,c,d,e,p},x] && EqQ[e,c^2*d] && Not[IGtQ[p,0]] && NeQ[p,-1]",
         desc: "Integration by parts",
         refs: [],
         pattern:  rubi_shared_pattern_22(symbols),
         with: [a__, b__, c__, p_, d_, e__, x_],
         optional: [a__, b__, c__, e__],
         when: {
-            freeq!([a__, b__, c__, d_, e__], x_)
+            freeq!([a__, b__, c__, d_, e__, p_], x_)
                 && eqq!(e__, c__.pow(2) * &d_)
                 && !igtq!(p_, 0)
                 && neq!(p_, -1)
@@ -3968,11 +3970,12 @@ fn push_rules_rule_5525(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_5526(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) missed the minus sign in the derivative of ArcCot.
     rubi_symb!(a__, b__, c__, d_, e__, f_, g__, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 5526,
         source: "Int[(a_.+b_.*ArcCot[c_.*x_])^p_.*Log[f_+g_.*x_]/(d_+e_.*x_^2),x_Symbol] :=
-          (a+b*ArcCot[c*x])^(p+1)*Log[f+g*x]/(b*c*d*(p+1)) -
+          -(a+b*ArcCot[c*x])^(p+1)*Log[f+g*x]/(b*c*d*(p+1)) +
           g/(b*c*d*(p+1)) \\[Star] Int[(a+b*ArcCot[c*x])^(p+1)/(f+g*x),x] /;
         FreeQ[{a,b,c,d,e,f,g},x] && IGtQ[p,0] && EqQ[e,c^2*d] && EqQ[c^2*f^2+g^2,0]",
         desc: "Integration by parts",
@@ -3989,8 +3992,8 @@ fn push_rules_rule_5526(rules: &mut Vec<RubiRule>) {
         rhs: {
             let argument = &a__ + &b__ * (&c__ * x_).acot();
             let log_part = (&f_ + &g__ * x_).log();
-            rubi_simp(&(argument.pow(&p_ + 1) * log_part / (&b__ * &c__ * &d_ * (&p_ + 1))), x_)
-                    - rubi_star(&g__ / (&b__ * &c__ * &d_ * (&p_ + 1)), rubi_rhs_int(&(argument.pow(&p_ + 1) / (&f_ + &g__ * x_)), x_))
+            rubi_simp(&(-argument.pow(&p_ + 1) * log_part / (&b__ * &c__ * &d_ * (&p_ + 1))), x_)
+                    + rubi_star(&g__ / (&b__ * &c__ * &d_ * (&p_ + 1)), rubi_rhs_int(&(argument.pow(&p_ + 1) / (&f_ + &g__ * x_)), x_))
         },
     ));
 }

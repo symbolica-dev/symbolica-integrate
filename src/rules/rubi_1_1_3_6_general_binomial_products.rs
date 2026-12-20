@@ -710,12 +710,13 @@ fn push_rules_rule_1054(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_1055(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) divided by a power of e instead of the monomial scale g.
     rubi_symb!(symbols; a__, b__, c__, d__, e__, f__, g__, m_, n_, p_, q_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 1055,
         source: "Int[(g_.*x_)^m_.*(a_+b_.*x_^n_)^p_.*(c_+d_.*x_^n_)^q_.*(e_+f_.*x_^n_),x_Symbol] :=
           e \\[Star] Int[(g*x)^m*(a+b*x^n)^p*(c+d*x^n)^q,x] +
-          f/e^n \\[Star] Int[(g*x)^(m+n)*(a+b*x^n)^p*(c+d*x^n)^q,x] /;
+          f/g^n \\[Star] Int[(g*x)^(m+n)*(a+b*x^n)^p*(c+d*x^n)^q,x] /;
         FreeQ[{a,b,c,d,e,f,g,m,p,q},x] && IGtQ[n,0]",
         desc: "Algebraic expansion",
         refs: [],
@@ -733,18 +734,19 @@ fn push_rules_rule_1055(rules: &mut Vec<RubiRule>) {
             let second = rubi_rhs_int(&second_integrand, x_);
 
             rubi_star(&e__, first)
-                    + rubi_star(&f__ / e__.pow(&n_), second)
+                    + rubi_star(&f__ / g__.pow(&n_), second)
         },
     ));
 }
 
 fn push_rules_rule_1056(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) divided by a power of e instead of the monomial scale g.
     rubi_symb!(symbols; a__, b__, c__, d__, e__, f__, g__, m_, n_, p_, q_, r_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 1056,
         source: "Int[(g_.*x_)^m_.*(a_+b_.*x_^n_)^p_.*(c_+d_.*x_^n_)^q_.*(e_+f_.*x_^n_)^r_.,x_Symbol] :=
           e \\[Star] Int[(g*x)^m*(a+b*x^n)^p*(c+d*x^n)^q*(e+f*x^n)^(r-1),x] +
-          f/e^n \\[Star] Int[(g*x)^(m+n)*(a+b*x^n)^p*(c+d*x^n)^q*(e+f*x^n)^(r-1),x] /;
+          f/g^n \\[Star] Int[(g*x)^(m+n)*(a+b*x^n)^p*(c+d*x^n)^q*(e+f*x^n)^(r-1),x] /;
         FreeQ[{a,b,c,d,e,f,g,m,p,q},x] && IGtQ[n,0] && IGtQ[r,0]",
         desc: "Algebraic expansion",
         refs: [],
@@ -769,7 +771,7 @@ fn push_rules_rule_1056(rules: &mut Vec<RubiRule>) {
             let second = rubi_rhs_int(&second_integrand, x_);
 
             rubi_star(&e__, first)
-                    + rubi_star(&f__ / e__.pow(&n_), second)
+                    + rubi_star(&f__ / g__.pow(&n_), second)
         },
     ));
 }

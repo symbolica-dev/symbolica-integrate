@@ -1060,16 +1060,17 @@ fn push_rules_rule_3677(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_3678(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) matched sine for a factor substituted as cosine.
     rubi_symb!(a__, b__, c__, e__, f__, m_, n_, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 3678,
-        source: "Int[(c_.*sin[e_.+f_.*x_])^m_*sin[e_.+f_.*x_]^n_.*(a_+b_.*sin[e_.+f_.*x_]^2)^p_.,x_Symbol] :=
+        source: "Int[(c_.*cos[e_.+f_.*x_])^m_*sin[e_.+f_.*x_]^n_.*(a_+b_.*sin[e_.+f_.*x_]^2)^p_.,x_Symbol] :=
           With[{ff=FreeFactors[Cos[e+f*x],x]},
           -ff/f \\[Star] Subst[Int[(c*ff*x)^m*(1-ff^2*x^2)^((n-1)/2)*(a+b-b*ff^2*x^2)^p,x],x,Cos[e+f*x]/ff]] /;
         FreeQ[{a,b,c,e,f,m,p},x] && IntegerQ[(n-1)/2]",
         desc: "Integration by substitution",
         refs: [],
-        pattern: (c__ * i_sin(e__ + f__ * x_)).pow(m_)
+        pattern: (c__ * i_cos(e__ + f__ * x_)).pow(m_)
             * i_sin(e__ + f__ * x_).pow(n_)
             * (a__ + b__ * i_sin(e__ + f__ * x_).pow(2)).pow(p_),
         with: [a__, b__, c__, e__, f__, m_, n_, p_, x_],
@@ -1491,20 +1492,21 @@ fn push_rules_rule_3689(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_3690(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) allowed a negative upper limit, yielding an empty sum.
     rubi_symb!(a__, b__, e__, f__, n_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 3690,
         source: "Int[1/(a_+b_.*sin[e_.+f_.*x_]^n_),x_Symbol] :=
           Module[{k},
           2/(a*n) \\[Star] Sum[Int[1/(1-Sin[e+f*x]^2/((-1)^(4*k/n)*Rt[-a/b,n/2])),x],{k,1,n/2}]] /;
-        FreeQ[{a,b,e,f},x] && IntegerQ[n/2]",
+        FreeQ[{a,b,e,f},x] && IGtQ[n/2,0]",
         desc: "Algebraic expansion",
         refs: [],
         pattern: Atom::num(1) / (a__ + b__ * i_sin(e__ + f__ * x_).pow(n_)),
         with: [a__, b__, e__, f__, n_, x_],
         optional: [b__, e__, f__],
         when: {
-            freeq!([a__, b__, e__, f__], x_) && integerq!(&n_ / 2)
+            freeq!([a__, b__, e__, f__], x_) && igtq!(&n_ / 2, 0)
         },
         rhs: {
             let half_n = integer_i64(&(&n_ / 2)).rubi_rhs();

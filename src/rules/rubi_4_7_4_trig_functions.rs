@@ -1026,12 +1026,13 @@ fn push_rules_rule_4800(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_4801(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) tested m+p = -1 instead of 1 and allowed a zero divisor.
     rubi_symb!(symbols; a__, b__, c__, d__, e__, f__, g__, m_, n_, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 4801,
         source: "Int[(e_.*cos[a_.+b_.*x_])^m_.*(f_.*sin[a_.+b_.*x_])^n_.*(g_.*sin[c_.+d_.*x_])^p_,x_Symbol] :=
           e*(e*Cos[a+b*x])^(m-1)*(f*Sin[a+b*x])^(n+1)*(g*Sin[c+d*x])^p/(b*f*(n+p+1)) /;
-        FreeQ[{a,b,c,d,e,f,g,m,n,p},x] && EqQ[b*c-a*d,0] && EqQ[d/b,2] && Not[IntegerQ[p]] && EqQ[m+p+1,0]",
+        FreeQ[{a,b,c,d,e,f,g,m,n,p},x] && EqQ[b*c-a*d,0] && EqQ[d/b,2] && Not[IntegerQ[p]] && EqQ[m+p-1,0] && NeQ[n+p+1,0]",
         desc: "Apply the direct antiderivative formula.",
         refs: [],
         pattern:  rubi_shared_pattern_0(symbols),
@@ -1042,7 +1043,8 @@ fn push_rules_rule_4801(rules: &mut Vec<RubiRule>) {
                 && eqq!(&b__ * &c__ - &a__ * &d__, 0)
                 && eqq!(&d__ / &b__, 2)
                 && !integerq!(p_)
-                && eqq!(&m_ + &p_ + 1, 0)
+                && eqq!(&m_ + &p_ - 1, 0)
+                && neq!(&n_ + &p_ + 1, 0)
         },
         rhs: {
             let angle1 = &a__ + &b__ * x_;
@@ -1057,12 +1059,13 @@ fn push_rules_rule_4801(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_4802(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) tested m+p = -1 instead of 1 and allowed a zero divisor.
     rubi_symb!(symbols; a__, b__, c__, d__, e__, f__, g__, m_, n_, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 4802,
         source: "Int[(e_.*sin[a_.+b_.*x_])^m_*(f_.*cos[a_.+b_.*x_])^n_*(g_.*sin[c_.+d_.*x_])^p_,x_Symbol] :=
           -e*(e*Sin[a+b*x])^(m-1)*(f*Cos[a+b*x])^(n+1)*(g*Sin[c+d*x])^p/(b*f*(n+p+1)) /;
-        FreeQ[{a,b,c,d,e,f,g,m,n,p},x] && EqQ[b*c-a*d,0] && EqQ[d/b,2] && Not[IntegerQ[p]] && EqQ[m+p+1,0]",
+        FreeQ[{a,b,c,d,e,f,g,m,n,p},x] && EqQ[b*c-a*d,0] && EqQ[d/b,2] && Not[IntegerQ[p]] && EqQ[m+p-1,0] && NeQ[n+p+1,0]",
         desc: "Apply the direct antiderivative formula.",
         refs: [],
         pattern:  rubi_shared_pattern_2(symbols),
@@ -1073,7 +1076,8 @@ fn push_rules_rule_4802(rules: &mut Vec<RubiRule>) {
                 && eqq!(&b__ * &c__ - &a__ * &d__, 0)
                 && eqq!(&d__ / &b__, 2)
                 && !integerq!(p_)
-                && eqq!(&m_ + &p_ + 1, 0)
+                && eqq!(&m_ + &p_ - 1, 0)
+                && neq!(&n_ + &p_ + 1, 0)
         },
         rhs: {
             let angle1 = &a__ + &b__ * x_;

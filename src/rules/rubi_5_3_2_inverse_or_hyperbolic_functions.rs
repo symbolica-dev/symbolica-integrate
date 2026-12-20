@@ -594,11 +594,12 @@ fn push_rules_rule_5374(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_5375(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) dropped the exponent n from the inverse function argument.
     rubi_symb!(symbols; a__, b__, c__, d__, m_, n_, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 5375,
         source: "Int[(d_.*x_)^m_*(a_.+b_.*ArcTan[c_.*x_^n_])^p_.,x_Symbol] :=
-          d^IntPart[m]*(d*x)^FracPart[m]/x^FracPart[m] \\[Star] Int[x^m*(a+b*ArcTan[c*x])^p,x] /;
+          d^IntPart[m]*(d*x)^FracPart[m]/x^FracPart[m] \\[Star] Int[x^m*(a+b*ArcTan[c*x^n])^p,x] /;
         FreeQ[{a,b,c,d,m,n},x] && IGtQ[p,0] && (EqQ[p,1] || RationalQ[m,n])",
         desc: "Piecewise constant extraction",
         refs: [],
@@ -620,11 +621,12 @@ fn push_rules_rule_5375(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_5376(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) dropped the exponent n from the inverse function argument.
     rubi_symb!(symbols; a__, b__, c__, d__, m_, n_, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 5376,
         source: "Int[(d_.*x_)^m_*(a_.+b_.*ArcCot[c_.*x_^n_])^p_.,x_Symbol] :=
-          d^IntPart[m]*(d*x)^FracPart[m]/x^FracPart[m] \\[Star] Int[x^m*(a+b*ArcCot[c*x])^p,x] /;
+          d^IntPart[m]*(d*x)^FracPart[m]/x^FracPart[m] \\[Star] Int[x^m*(a+b*ArcCot[c*x^n])^p,x] /;
         FreeQ[{a,b,c,d,m,n},x] && IGtQ[p,0] && (EqQ[p,1] || RationalQ[m,n])",
         desc: "Piecewise constant extraction",
         refs: [],

@@ -271,15 +271,16 @@ fn push_rules_rule_5588(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_5589(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) mixed ArcTanh and ArcTan and omitted I in the exponent.
     rubi_symb!(a__, c__, d__, n_, p_, u__, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 5589,
-        source: "Int[u_.*(c_+d_./x_)^p_*E^(n_*ArcTanh[a_.*x_]),x_Symbol] :=
-          (-1)^(n/2)*c^p \\[Star] Int[u*(1+d/(c*x))^p*(1-1/(I*a*x))^(I*n/2)/(1+1/(I*a*x))^(I*n/2),x] /;
+        source: "Int[u_.*(c_+d_./x_)^p_*E^(n_*ArcTan[a_.*x_]),x_Symbol] :=
+          (-1)^(I*n/2)*c^p \\[Star] Int[u*(1+d/(c*x))^p*(1-1/(I*a*x))^(I*n/2)/(1+1/(I*a*x))^(I*n/2),x] /;
         FreeQ[{a,c,d,p},x] && EqQ[c^2+a^2*d^2,0] && Not[IntegerQ[p]] && IntegerQ[I*n/2] && GtQ[c,0]",
         desc: "Algebraic simplification",
         refs: [],
-        pattern: u__ * (c__ + d__ / x_).pow(p_) * (n_ * (a__ * x_).atanh()).exp(),
+        pattern: u__ * (c__ + d__ / x_).pow(p_) * (n_ * (a__ * x_).atan()).exp(),
         with: [u__, c__, d__, p_, n_, a__, x_],
         optional: [u__, d__, a__],
         when: {
@@ -295,7 +296,7 @@ fn push_rules_rule_5589(rules: &mut Vec<RubiRule>) {
                 * (Atom::num(1) + &d__ / (&c__ * x_)).pow(&p_)
                 * (Atom::num(1) - Atom::num(1) / (&i * &a__ * x_)).pow(&i * &n_ / Atom::num(2))
                 / (Atom::num(1) + Atom::num(1) / (&i * &a__ * x_)).pow(&i * &n_ / Atom::num(2));
-            rubi_star(Atom::num(-1).pow(&n_ / Atom::num(2)) * c__.pow(&p_), rubi_rhs_int(&transformed, x_))
+            rubi_star(Atom::num(-1).pow(&i * &n_ / Atom::num(2)) * c__.pow(&p_), rubi_rhs_int(&transformed, x_))
         },
     ));
 }
@@ -1173,11 +1174,12 @@ fn push_rules_rule_5619(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_5620(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) lost the affine argument in the recursive exponential.
     rubi_symb!(symbols; a_, b__, c__, d__, e__, n_, p_, u__, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 5620,
         source: "Int[u_.*(c_+d_.*x_+e_.*x_^2)^p_.*E^(n_.*ArcTan[a_+b_.*x_]),x_Symbol] :=
-          (c+d*x+e*x^2)^p/(1+a^2+2*a*b*x+b^2*x^2)^p \\[Star] Int[u*(1+a^2+2*a*b*x+b^2*x^2)^p*E^(n*ArcTan[a*x]),x] /;
+          (c+d*x+e*x^2)^p/(1+a^2+2*a*b*x+b^2*x^2)^p \\[Star] Int[u*(1+a^2+2*a*b*x+b^2*x^2)^p*E^(n*ArcTan[a+b*x]),x] /;
         FreeQ[{a,b,c,d,e,n,p},x] && EqQ[b*d,2*a*e] && EqQ[b^2*c-e(1+a^2),0] && Not[IntegerQ[p] || GtQ[c/(1+a^2),0]]",
         desc: "Apply a recurrence relation that reduces the integral.",
         refs: [],
@@ -1195,7 +1197,7 @@ fn push_rules_rule_5620(rules: &mut Vec<RubiRule>) {
             let reduced_quadratic =
                 Atom::num(1) + a_.pow(2) + Atom::num(2) * &a_ * &b__ * x_ + b__.pow(2) * x_.pow(2);
             let recursive =
-                &u__ * reduced_quadratic.pow(&p_) * (&n_ * (&a_ * x_).atan()).exp();
+                &u__ * reduced_quadratic.pow(&p_) * (&n_ * (&a_ + &b__ * x_).atan()).exp();
             rubi_star(quadratic.pow(&p_) / reduced_quadratic.pow(&p_), rubi_rhs_int(&recursive, x_))
         },
     ));
@@ -1337,11 +1339,12 @@ fn push_rules_rule_5625(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_5626(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) used the hyperbolic exponent n/2 instead of I*n/2.
     rubi_symb!(symbols; a__, m_, n_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 5626,
         source: "Int[x_^m_.*E^(n_.*ArcCot[a_.*x_]),x_Symbol] :=
-          -Subst[Int[(1-I*x/a)^(n/2)/(x^(m+2)*(1+I*x/a)^(n/2)),x],x,1/x] /;
+          -Subst[Int[(1-I*x/a)^(I*n/2)/(x^(m+2)*(1+I*x/a)^(I*n/2)),x],x,1/x] /;
         FreeQ[{a,n},x] && Not[IntegerQ[I*n]] && IntegerQ[m]",
         desc: "Algebraic simplification and integration by substitution",
         refs: [],
@@ -1354,9 +1357,9 @@ fn push_rules_rule_5626(rules: &mut Vec<RubiRule>) {
             let substitution_guard = fresh_substitution_symbol().unwrap();
             let substitution_symbol = substitution_guard.symbol();
             let sub_atom = Atom::var(substitution_symbol);
-            let payload = (Atom::num(1) - &i * &sub_atom / &a__).pow(&n_ / Atom::num(2))
+            let payload = (Atom::num(1) - &i * &sub_atom / &a__).pow(&i * &n_ / Atom::num(2))
                 / (sub_atom.pow(&m_ + 2)
-                    * (Atom::num(1) + &i * &sub_atom / &a__).pow(&n_ / Atom::num(2)));
+                    * (Atom::num(1) + &i * &sub_atom / &a__).pow(&i * &n_ / Atom::num(2)));
             let primitive = rubi_rhs_int(&payload, substitution_symbol);
             -rubi_subst(&primitive, substitution_symbol, Atom::num(1) / x_)
         },
@@ -1398,11 +1401,12 @@ fn push_rules_rule_5627(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_5628(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) used the hyperbolic exponent n/2 instead of I*n/2.
     rubi_symb!(symbols; a__, m_, n_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 5628,
         source: "Int[x_^m_*E^(n_.*ArcCot[a_.*x_]),x_Symbol] :=
-          -Subst[Int[(1-I*x/a)^(n/2)/(x^(m+2)*(1+I*x/a)^(n/2)),x],x,1/x] /;
+          -x^m*(1/x)^m*Subst[Int[(1-I*x/a)^(I*n/2)/(x^(m+2)*(1+I*x/a)^(I*n/2)),x],x,1/x] /;
         FreeQ[{a,m,n},x] && Not[IntegerQ[I*n/2]] && Not[IntegerQ[m]]",
         desc: "Algebraic simplification, piecewise constant extraction and integration by substitution!",
         refs: [],
@@ -1419,11 +1423,12 @@ fn push_rules_rule_5628(rules: &mut Vec<RubiRule>) {
             let substitution_guard = fresh_substitution_symbol().unwrap();
             let substitution_symbol = substitution_guard.symbol();
             let sub_atom = Atom::var(substitution_symbol);
-            let payload = (Atom::num(1) - &i * &sub_atom / &a__).pow(&n_ / Atom::num(2))
+            let payload = (Atom::num(1) - &i * &sub_atom / &a__).pow(&i * &n_ / Atom::num(2))
                 / (sub_atom.pow(&m_ + 2)
-                    * (Atom::num(1) + &i * &sub_atom / &a__).pow(&n_ / Atom::num(2)));
+                    * (Atom::num(1) + &i * &sub_atom / &a__).pow(&i * &n_ / Atom::num(2)));
             let primitive = rubi_rhs_int(&payload, substitution_symbol);
-            -rubi_subst(&primitive, substitution_symbol, Atom::num(1) / x_)
+            -rubi_star(x_.pow(&m_) * (Atom::num(1) / x_).pow(&m_),
+                rubi_subst(&primitive, substitution_symbol, Atom::num(1) / x_))
         },
     ));
 }
@@ -2166,17 +2171,18 @@ fn push_rules_rule_5652(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_5653(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) matched ArcCoth in an ArcCot rule.
     rubi_symb!(a_, b__, c__, m_, n_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 5653,
-        source: "Int[x_^m_*E^(n_*ArcCoth[c_.*(a_+b_.*x_)]),x_Symbol] :=
+        source: "Int[x_^m_*E^(n_*ArcCot[c_.*(a_+b_.*x_)]),x_Symbol] :=
           4/(I^m*n*b^(m+1)*c^(m+1)) \\[Star]
             Subst[Int[x^(2/(I*n))*(1+I*a*c+(1-I*a*c)*x^(2/(I*n)))^m/(-1+x^(2/(I*n)))^(m+2),x],x,
               (1+1/(I*c*(a+b*x)))^(I*n/2)/(1-1/(I*c*(a+b*x)))^(I*n/2)] /;
         FreeQ[{a,b,c},x] && ILtQ[m,0] && LtQ[-1,I*n,1]",
         desc: "Algebraic simplification and integration by substitution",
         refs: [],
-        pattern: x_.pow(m_) * (n_ * (c__ * (a_ + b__ * x_)).acoth()).exp(),
+        pattern: x_.pow(m_) * (n_ * (c__ * (a_ + b__ * x_)).acot()).exp(),
         with: [m_, n_, c__, a_, b__, x_],
         optional: [c__, b__],
         when: {
@@ -2204,16 +2210,17 @@ fn push_rules_rule_5653(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_5654(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) matched ArcCoth in an ArcCot rule.
     rubi_symb!(a_, b__, c__, d__, e__, m_, n_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 5654,
-        source: "Int[(d_.+e_.*x_)^m_.*E^(n_.*ArcCoth[c_.*(a_+b_.*x_)]),x_Symbol] :=
+        source: "Int[(d_.+e_.*x_)^m_.*E^(n_.*ArcCot[c_.*(a_+b_.*x_)]),x_Symbol] :=
           (I*c*(a+b*x))^(I*n/2)*(1+1/(I*c*(a+b*x)))^(I*n/2)/(1+I*a*c+I*b*c*x)^(I*n/2) \\[Star]
             Int[(d+e*x)^m*(1+I*a*c+I*b*c*x)^(I*n/2)/(-1+I*a*c+I*b*c*x)^(I*n/2),x] /;
         FreeQ[{a,b,c,d,e,m,n},x] && Not[IntegerQ[I*n/2]]",
         desc: "Algebraic simplification and piecewise constant extraction",
         refs: [],
-        pattern: (d__ + e__ * x_).pow(m_) * (n_ * (c__ * (a_ + b__ * x_)).acoth()).exp(),
+        pattern: (d__ + e__ * x_).pow(m_) * (n_ * (c__ * (a_ + b__ * x_)).acot()).exp(),
         with: [d__, e__, m_, n_, c__, a_, b__, x_],
         optional: [d__, e__, m_, n_, c__, b__],
         when: {
@@ -2278,11 +2285,12 @@ fn push_rules_rule_5655(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_5656(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) lost the affine argument in the recursive exponential.
     rubi_symb!(symbols; a_, b__, c__, d__, e__, n_, p_, u__, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 5656,
         source: "Int[u_.*(c_+d_.*x_+e_.*x_^2)^p_.*E^(n_.*ArcCot[a_+b_.*x_]),x_Symbol] :=
-          (c+d*x+e*x^2)^p/(1+a^2+2*a*b*x+b^2*x^2)^p \\[Star] Int[u*(1+a^2+2*a*b*x+b^2*x^2)^p*E^(n*ArcCot[a*x]),x] /;
+          (c+d*x+e*x^2)^p/(1+a^2+2*a*b*x+b^2*x^2)^p \\[Star] Int[u*(1+a^2+2*a*b*x+b^2*x^2)^p*E^(n*ArcCot[a+b*x]),x] /;
         FreeQ[{a,b,c,d,e,n,p},x] && Not[IntegerQ[I*n/2]] && EqQ[b*d-2*a*e,0] && EqQ[b^2*c-e(1+a^2),0] && Not[IntegerQ[p] || GtQ[c/(1+a^2),0]]",
         desc: "Apply a recurrence relation that reduces the integral.",
         refs: [],
@@ -2302,7 +2310,7 @@ fn push_rules_rule_5656(rules: &mut Vec<RubiRule>) {
                 + a_.pow(2)
                 + Atom::num(2) * &a_ * &b__ * x_
                 + b__.pow(2) * x_.pow(2);
-            let transformed = &u__ * denominator.pow(&p_) * (&n_ * (&a_ * x_).acot()).exp();
+            let transformed = &u__ * denominator.pow(&p_) * (&n_ * (&a_ + &b__ * x_).acot()).exp();
             rubi_star((&c__ + &d__ * x_ + &e__ * x_.pow(2)).pow(&p_)
                     / denominator.pow(&p_), rubi_rhs_int(&transformed, x_))
         },

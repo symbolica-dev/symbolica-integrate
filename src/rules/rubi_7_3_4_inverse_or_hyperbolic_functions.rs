@@ -2036,20 +2036,21 @@ fn push_rules_rule_6547(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_6548(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) treated a variable exponent p as a constant.
     rubi_symb!(symbols; a__, b__, c__, d__, e__, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 6548,
         source: "Int[x_*(a_.+b_.*ArcTanh[c_.*x_])^p_/(d_+e_.*x_^2),x_Symbol] :=
           x*(a+b*ArcTanh[c*x])^(p+1)/(b*c*d*(p+1)) -
           1/(b*c*d*(p+1)) \\[Star] Int[(a+b*ArcTanh[c*x])^(p+1),x] /;
-        FreeQ[{a,b,c,d,e},x] && EqQ[c^2*d+e,0] && Not[IGtQ[p,0]] && NeQ[p,-1]",
+        FreeQ[{a,b,c,d,e,p},x] && EqQ[c^2*d+e,0] && Not[IGtQ[p,0]] && NeQ[p,-1]",
         desc: "Integration by parts",
         refs: [],
         pattern:  rubi_shared_pattern_59(symbols),
         with: [a__, b__, c__, p_, d__, e__, x_],
         optional: [a__, b__, c__, e__],
         when: {
-            freeq!([a__, b__, c__, d__, e__], x_)
+            freeq!([a__, b__, c__, d__, e__, p_], x_)
                 && eqq!(c__.pow(2) * &d__ + &e__, 0)
                 && !igtq!(p_, 0)
                 && neq!(p_, -1)
@@ -2063,27 +2064,28 @@ fn push_rules_rule_6548(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_6549(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) negated the first term and allowed p to depend on x.
     rubi_symb!(symbols; a__, b__, c__, d__, e__, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 6549,
         source: "Int[x_*(a_.+b_.*ArcCoth[c_.*x_])^p_/(d_+e_.*x_^2),x_Symbol] :=
-          -x*(a+b*ArcCoth[c*x])^(p+1)/(b*c*d*(p+1)) -
+          x*(a+b*ArcCoth[c*x])^(p+1)/(b*c*d*(p+1)) -
           1/(b*c*d*(p+1)) \\[Star] Int[(a+b*ArcCoth[c*x])^(p+1),x] /;
-        FreeQ[{a,b,c,d,e},x] && EqQ[c^2*d+e,0] && Not[IGtQ[p,0]] && NeQ[p,-1]",
+        FreeQ[{a,b,c,d,e,p},x] && EqQ[c^2*d+e,0] && Not[IGtQ[p,0]] && NeQ[p,-1]",
         desc: "Integration by parts",
         refs: [],
         pattern:  rubi_shared_pattern_57(symbols),
         with: [a__, b__, c__, p_, d__, e__, x_],
         optional: [a__, b__, c__, e__],
         when: {
-            freeq!([a__, b__, c__, d__, e__], x_)
+            freeq!([a__, b__, c__, d__, e__, p_], x_)
                 && eqq!(c__.pow(2) * &d__ + &e__, 0)
                 && !igtq!(p_, 0)
                 && neq!(p_, -1)
         },
         rhs: {
             let argument = &a__ + &b__ * (&c__ * x_).acoth();
-            rubi_simp(&(Atom::num(-1) * x_ * argument.pow(&p_ + 1) / (&b__ * &c__ * &d__ * (&p_ + 1))), x_)
+            rubi_simp(&(x_ * argument.pow(&p_ + 1) / (&b__ * &c__ * &d__ * (&p_ + 1))), x_)
                     - rubi_star(Atom::num(1) / (&b__ * &c__ * &d__ * (&p_ + 1)), rubi_rhs_int(&argument.pow(&p_ + 1), x_))
         },
     ));
@@ -6587,11 +6589,12 @@ fn push_rules_rule_6714(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_6715(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) lost the affine argument in the recursive exponential.
     rubi_symb!(symbols; a__, b__, c__, d__, e__, u__, n_, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 6715,
         source: "Int[u_.*(c_+d_.*x_+e_.*x_^2)^p_.*E^(n_.*ArcTanh[a_+b_.*x_]),x_Symbol] :=
-          (c+d*x+e*x^2)^p/(1-a^2-2*a*b*x-b^2*x^2)^p \\[Star] Int[u*(1-a^2-2*a*b*x-b^2*x^2)^p*E^(n*ArcTanh[a*x]),x] /;
+          (c+d*x+e*x^2)^p/(1-a^2-2*a*b*x-b^2*x^2)^p \\[Star] Int[u*(1-a^2-2*a*b*x-b^2*x^2)^p*E^(n*ArcTanh[a+b*x]),x] /;
         FreeQ[{a,b,c,d,e,n,p},x] && EqQ[b*d-2*a*e,0] && EqQ[b^2*c+e(1-a^2),0] && Not[IntegerQ[p] || GtQ[c/(1-a^2),0]]",
         desc: "Apply a recurrence relation that reduces the integral.",
         refs: [],
@@ -6607,7 +6610,7 @@ fn push_rules_rule_6715(rules: &mut Vec<RubiRule>) {
         rhs: {
             let quadratic = &c__ + &d__ * x_ + &e__ * x_.pow(2);
             let reduced_quadratic = Atom::num(1) - a__.pow(2) - Atom::num(2) * &a__ * &b__ * x_ - b__.pow(2) * x_.pow(2);
-            let recursive = &u__ * reduced_quadratic.pow(&p_) * (&n_ * (&a__ * x_).atanh()).exp();
+            let recursive = &u__ * reduced_quadratic.pow(&p_) * (&n_ * (&a__ + &b__ * x_).atanh()).exp();
             rubi_star(quadratic.pow(&p_), rubi_rhs_int(&recursive, x_)
                     / reduced_quadratic.pow(&p_))
         },
@@ -7827,11 +7830,12 @@ fn push_rules_rule_6756(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_6757(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) lost the affine argument in the recursive exponential.
     rubi_symb!(symbols; a_, b__, c__, d__, e__, u__, n_, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 6757,
         source: "Int[u_.*(c_+d_.*x_+e_.*x_^2)^p_.*E^(n_.*ArcCoth[a_+b_.*x_]),x_Symbol] :=
-          (c+d*x+e*x^2)^p/(1-a^2-2*a*b*x-b^2*x^2)^p \\[Star] Int[u*(1-a^2-2*a*b*x-b^2*x^2)^p*E^(n*ArcCoth[a*x]),x] /;
+          (c+d*x+e*x^2)^p/(1-a^2-2*a*b*x-b^2*x^2)^p \\[Star] Int[u*(1-a^2-2*a*b*x-b^2*x^2)^p*E^(n*ArcCoth[a+b*x]),x] /;
         FreeQ[{a,b,c,d,e,n,p},x] && Not[IntegerQ[n/2]] && EqQ[b*d-2*a*e,0] && EqQ[b^2*c+e(1-a^2),0] && Not[IntegerQ[p] || GtQ[c/(1-a^2),0]]",
         desc: "Apply a recurrence relation that reduces the integral.",
         refs: [],
@@ -7848,7 +7852,7 @@ fn push_rules_rule_6757(rules: &mut Vec<RubiRule>) {
         rhs: {
             let quadratic = &c__ + &d__ * x_ + &e__ * x_.pow(2);
             let reduced_quadratic = Atom::num(1) - a_.pow(2) - Atom::num(2) * &a_ * &b__ * x_ - b__.pow(2) * x_.pow(2);
-            let recursive = &u__ * reduced_quadratic.pow(&p_) * (&n_ * (&a_ * x_).acoth()).exp();
+            let recursive = &u__ * reduced_quadratic.pow(&p_) * (&n_ * (&a_ + &b__ * x_).acoth()).exp();
             rubi_star(quadratic.pow(&p_), rubi_rhs_int(&recursive, x_) / reduced_quadratic.pow(&p_))
         },
     ));
@@ -8298,11 +8302,12 @@ fn push_rules_rule_6777(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_6778(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) used the ArcCot derivative sign for ArcCoth.
     rubi_symb!(a__, b__, c__, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 6778,
         source: "Int[1/(Sqrt[a_.+b_.*x_^2]*ArcCoth[c_.*x_/Sqrt[a_.+b_.*x_^2]]),x_Symbol] :=
-          -1/c*Log[ArcCoth[c*x/Sqrt[a+b*x^2]]] /;
+          1/c*Log[ArcCoth[c*x/Sqrt[a+b*x^2]]] /;
         FreeQ[{a,b,c},x] && EqQ[b,c^2]",
         desc: "Reciprocal rule for integration",
         refs: [],
@@ -8312,7 +8317,7 @@ fn push_rules_rule_6778(rules: &mut Vec<RubiRule>) {
         when: { freeq!([a__, b__, c__], x_) && eqq!(b__, c__.pow(2)) },
         rhs: {
             let argument = (&c__ * x_ / (&a__ + &b__ * x_.pow(2)).sqrt()).acoth();
-            rubi_simp(&(-argument.log() / &c__), x_)
+            rubi_simp(&(argument.log() / &c__), x_)
         },
     ));
 }
@@ -8338,11 +8343,12 @@ fn push_rules_rule_6779(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_6780(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) used the ArcCot derivative sign for ArcCoth.
     rubi_symb!(a__, b__, c__, m_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 6780,
         source: "Int[ArcCoth[c_.*x_/Sqrt[a_.+b_.*x_^2]]^m_./Sqrt[a_.+b_.*x_^2],x_Symbol] :=
-          -ArcCoth[c*x/Sqrt[a+b*x^2]]^(m+1)/(c*(m+1)) /;
+          ArcCoth[c*x/Sqrt[a+b*x^2]]^(m+1)/(c*(m+1)) /;
         FreeQ[{a,b,c,m},x] && EqQ[b,c^2] && NeQ[m,-1]",
         desc: "Power rule for integration",
         refs: [],
@@ -8352,7 +8358,7 @@ fn push_rules_rule_6780(rules: &mut Vec<RubiRule>) {
         when: { freeq!([a__, b__, c__, m_], x_) && eqq!(b__, c__.pow(2)) && neq!(m_, -1) },
         rhs: {
             let argument = (&c__ * x_ / (&a__ + &b__ * x_.pow(2)).sqrt()).acoth();
-            rubi_simp(&(-argument.pow(&m_ + 1) / (&c__ * (&m_ + 1))), x_)
+            rubi_simp(&(argument.pow(&m_ + 1) / (&c__ * (&m_ + 1))), x_)
         },
     ));
 }

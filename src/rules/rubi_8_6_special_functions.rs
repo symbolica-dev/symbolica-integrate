@@ -471,11 +471,12 @@ fn push_rules_rule_7130(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_7131(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) substituted the integrand without first integrating it.
     rubi_symb!(a__, b__, c__, d__, n_, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 7131,
         source: "Int[Gamma[p_,d_.*(a_.+b_.*Log[c_.*x_^n_.])]/x_,x_Symbol] :=
-          1/n \\[Star] Subst[Gamma[p,d*(a+b*x)],x,Log[c*x^n]] /;
+          1/n \\[Star] Subst[Int[Gamma[p,d*(a+b*x)],x],x,Log[c*x^n]] /;
         FreeQ[{a,b,c,d,n,p},x]",
         desc: "Integration by substitution",
         refs: [],
@@ -488,7 +489,8 @@ fn push_rules_rule_7131(rules: &mut Vec<RubiRule>) {
             let sub = sub_guard.symbol();
             let sub_atom = Atom::var(sub);
             let payload = rubi_gamma(&p_, &d__ * (&a__ + &b__ * sub_atom));
-            rubi_star(Atom::num(1) / &n_, rubi_subst(&payload, sub, (&c__ * x_.pow(&n_)).log()))
+            let primitive = rubi_rhs_int(&payload, sub);
+            rubi_star(Atom::num(1) / &n_, rubi_subst(&primitive, sub, (&c__ * x_.pow(&n_)).log()))
         },
     ));
 }

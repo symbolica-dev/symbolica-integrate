@@ -444,10 +444,11 @@ fn push_rules_rule_2164(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_2165(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) allowed d = 0, making the polynomial divisor zero.
     rubi_symb!(symbols; a__, b__, c__, d__, e__, m_, p_, pq__, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 2165,
-        source: "Int[(d_.+e_.*x_)^m_.*Pq_*(a_.+b_.*x_+c_.*x_^2)^p_,x_Symbol] :=
+        source: "Int[(d_+e_.*x_)^m_.*Pq_*(a_.+b_.*x_+c_.*x_^2)^p_,x_Symbol] :=
           With[{Qx=PolynomialQuotient[Pq,a*e+c*d*x,x], R=PolynomialRemainder[Pq,a*e+c*d*x,x]},
           R*(2*c*d-b*e)*(d+e*x)^m*(a+b*x+c*x^2)^(p+1)/(e*(p+1)*(b^2-4*a*c)) +
           1/((p+1)*(b^2-4*a*c)) \\[Star] Int[(d+e*x)^(m-1)*(a+b*x+c*x^2)^(p+1)*
@@ -457,9 +458,10 @@ fn push_rules_rule_2165(rules: &mut Vec<RubiRule>) {
         refs: [],
         pattern:  rubi_shared_pattern_0(symbols),
         with: [d__, e__, pq__, a__, b__, c__, m_, p_, x_],
-        optional: [d__, e__, m_, a__, b__, c__],
+        optional: [e__, m_, a__, b__, c__],
         when: {
             freeq!([a__, b__, c__, d__, e__], x_)
+                && neq!(d__, 0)
                 && poly_q(&pq__, x_)
                 && neq!(b__.pow(2) - Atom::num(4) * &a__ * &c__, 0)
                 && eqq!(&c__ * d__.pow(2) - &b__ * &d__ * &e__ + &a__ * e__.pow(2), 0)

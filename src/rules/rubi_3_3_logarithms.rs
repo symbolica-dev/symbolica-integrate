@@ -1367,12 +1367,13 @@ fn push_rules_rule_2876(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_2877(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) tested the wrong coefficients for proportional linear factors.
     rubi_symb!(a__, b__, c__, d__, e__, f__, g__, h__, m_, n_, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 2877,
         source: "Int[Log[f_.*(g_.+h_.*x_)^m_.]*(a_.+b_.*Log[c_.*(d_+e_.*x_)^n_.])^p_.,x_Symbol] :=
           1/e \\[Star] Subst[Int[Log[f*(g*x/d)^m]*(a+b*Log[c*x^n])^p,x],x,d+e*x] /;
-        FreeQ[{a,b,c,d,e,f,g,h,m,n,p},x] && EqQ[e*f-d*g,0]",
+        FreeQ[{a,b,c,d,e,f,g,h,m,n,p},x] && EqQ[e*g-d*h,0]",
         desc: "Integration by substitution",
         refs: [],
         pattern: (f__ * (g__ + h__ * x_).pow(m_)).log()
@@ -1381,7 +1382,7 @@ fn push_rules_rule_2877(rules: &mut Vec<RubiRule>) {
         optional: [f__, g__, h__, m_, a__, b__, c__, e__, n_, p_],
         when: {
             freeq!([a__, b__, c__, d__, e__, f__, g__, h__, m_, n_, p_], x_)
-                && eqq!(&e__ * &f__ - &d__ * &g__, 0)
+                && eqq!(&e__ * &g__ - &d__ * &h__, 0)
         },
         rhs: {
             let substitution_guard = fresh_substitution_symbol().unwrap();

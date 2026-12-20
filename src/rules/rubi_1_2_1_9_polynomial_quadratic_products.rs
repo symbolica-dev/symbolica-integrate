@@ -150,11 +150,12 @@ fn push_rules_rule_2129(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_2130(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) dropped the polynomial factor Px.
     rubi_symb!(symbols; a__, b__, c__, d__, e__, f__, p_, px__, q_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 2130,
         source: "Int[Px_*(a_+b_.*x_+c_.*x_^2)^p_.*(d_.+e_.*x_+f_.*x_^2)^q_.,x_Symbol] :=
-          (a+b*x+c*x^2)^FracPart[p]/((4*c)^IntPart[p]*(b+2*c*x)^(2*FracPart[p])) \\[Star] Int[(b+2*c*x)^(2*p)*(d+e*x+f*x^2)^q,x] /;
+          (a+b*x+c*x^2)^FracPart[p]/((4*c)^IntPart[p]*(b+2*c*x)^(2*FracPart[p])) \\[Star] Int[Px*(b+2*c*x)^(2*p)*(d+e*x+f*x^2)^q,x] /;
         FreeQ[{a,b,c,d,e,f,p,q},x] && PolyQ[Px,x] && EqQ[b^2-4*a*c,0] && Not[IntegerQ[p]]",
         desc: "Apply a recurrence relation that reduces the integral.",
         refs: [],
@@ -173,7 +174,7 @@ fn push_rules_rule_2130(rules: &mut Vec<RubiRule>) {
             let coefficient = first.pow(rubi_frac_part(&p_))
                 / ((Atom::num(4) * &c__).pow(rubi_int_part(&p_))
                     * linear.pow(Atom::num(2) * rubi_frac_part(&p_)));
-            let transformed = linear.pow(Atom::num(2) * &p_)
+            let transformed = &px__ * linear.pow(Atom::num(2) * &p_)
                 * (&d__ + &e__ * x_ + &f__ * x_.pow(2)).pow(&q_);
             let recursive = rubi_rhs_int(&transformed, x_);
 
@@ -183,11 +184,12 @@ fn push_rules_rule_2130(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_2131(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) dropped the polynomial factor Px.
     rubi_symb!(symbols; a__, b__, c__, d__, f__, p_, px__, q_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 2131,
         source: "Int[Px_*(a_+b_.*x_+c_.*x_^2)^p_.*(d_.+f_.*x_^2)^q_.,x_Symbol] :=
-          (a+b*x+c*x^2)^FracPart[p]/((4*c)^IntPart[p]*(b+2*c*x)^(2*FracPart[p])) \\[Star] Int[(b+2*c*x)^(2*p)*(d+f*x^2)^q,x] /;
+          (a+b*x+c*x^2)^FracPart[p]/((4*c)^IntPart[p]*(b+2*c*x)^(2*FracPart[p])) \\[Star] Int[Px*(b+2*c*x)^(2*p)*(d+f*x^2)^q,x] /;
         FreeQ[{a,b,c,d,f,p,q},x] && PolyQ[Px,x] && EqQ[b^2-4*a*c,0] && Not[IntegerQ[p]]",
         desc: "Apply a recurrence relation that reduces the integral.",
         refs: [],
@@ -206,7 +208,7 @@ fn push_rules_rule_2131(rules: &mut Vec<RubiRule>) {
             let coefficient = first.pow(rubi_frac_part(&p_))
                 / ((Atom::num(4) * &c__).pow(rubi_int_part(&p_))
                     * linear.pow(Atom::num(2) * rubi_frac_part(&p_)));
-            let transformed = linear.pow(Atom::num(2) * &p_)
+            let transformed = &px__ * linear.pow(Atom::num(2) * &p_)
                 * (&d__ + &f__ * x_.pow(2)).pow(&q_);
             let recursive = rubi_rhs_int(&transformed, x_);
 

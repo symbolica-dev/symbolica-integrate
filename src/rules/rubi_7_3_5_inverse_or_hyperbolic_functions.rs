@@ -500,6 +500,7 @@ fn push_rules_rule_6669(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_6670(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) used the wrong sign for the constant term.
     rubi_symb!(
         capital_a__,
         capital_b__,
@@ -515,7 +516,7 @@ fn push_rules_rule_6670(rules: &mut Vec<RubiRule>) {
     rules.push_rubi_rule(rubi_rule!(
         order: 6670,
         source: "Int[(A_.+B_.*x_+C_.*x_^2)^q_.*(a_.+b_.*ArcCoth[c_+d_.*x_])^p_.,x_Symbol] :=
-          1/d \\[Star] Subst[Int[(C/d^2+C/d^2*x^2)^q*(a+b*ArcCoth[x])^p,x],x,c+d*x] /;
+          1/d \\[Star] Subst[Int[(-C/d^2+C/d^2*x^2)^q*(a+b*ArcCoth[x])^p,x],x,c+d*x] /;
         FreeQ[{a,b,c,d,A,B,C,p,q},x] && EqQ[B*(1-c^2)+2*A*c*d,0] && EqQ[2*c*C-B*d,0]",
         desc: "Integration by substitution",
         refs: [],
@@ -532,7 +533,7 @@ fn push_rules_rule_6670(rules: &mut Vec<RubiRule>) {
             let substitution_guard = fresh_substitution_symbol().rubi_rhs();
             let substitution_symbol = substitution_guard.symbol();
             let sub_atom = Atom::var(substitution_symbol);
-            let transformed_quadratic = &capital_c__ / d__.pow(2) + &capital_c__ * sub_atom.pow(2) / d__.pow(2);
+            let transformed_quadratic = -&capital_c__ / d__.pow(2) + &capital_c__ * sub_atom.pow(2) / d__.pow(2);
             let payload = transformed_quadratic.pow(&q_) * (&a__ + &b__ * sub_atom.acoth()).pow(&p_);
             let primitive = rubi_rhs_int(&payload, substitution_symbol);
             let substituted = rubi_subst(

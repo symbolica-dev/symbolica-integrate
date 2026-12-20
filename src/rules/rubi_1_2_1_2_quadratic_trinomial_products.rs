@@ -959,18 +959,19 @@ fn push_rules_rule_1135(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_1137(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) allowed p to depend on x in a constant prefactor.
     rubi_symb!(symbols; b__, c__, e__, m_, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 1137,
         source: "Int[(e_.*x_)^m_*(b_.*x_+c_.*x_^2)^p_,x_Symbol] :=
           (e*x)^m*(b*x+c*x^2)^p/(x^(m+p)*(b+c*x)^p) \\[Star] Int[x^(m+p)*(b+c*x)^p,x] /;
-        FreeQ[{b,c,e,m},x]",
+        FreeQ[{b,c,e,m,p},x]",
         desc: "Piecewise constant extraction",
         refs: [],
         pattern:  rubi_shared_pattern_7(symbols),
         with: [b__, c__, e__, m_, p_, x_],
         optional: [b__, c__, e__],
-        when: { freeq!([b__, c__, e__, m_], x_) },
+        when: { freeq!([b__, c__, e__, m_, p_], x_) },
         rhs: {
             let scaled = &e__ * x_;
             let quadratic = &b__ * x_ + &c__ * x_.pow(2);
@@ -983,21 +984,23 @@ fn push_rules_rule_1137(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_1138(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) omitted the integer part of p from the power of d.
+    // Upstream Rubi (#66) allowed p to depend on x in a constant prefactor.
     rubi_symb!(symbols; a__, b__, c__, d__, e__, m_, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 1138,
         source: "Int[(d_+e_.*x_)^m_*(a_.+b_.*x_+c_.*x_^2)^p_,x_Symbol] :=
-          d^m*(a+b*x+c*x^2)^FracPart[p]/((1+e*x/d)^FracPart[p]*(a/d+(c*x)/e)^FracPart[p]) \\[Star] Int[(1+e*x/d)^(m+p)*(a/d+c/e*x)^p,x] /;
-        FreeQ[{a,b,c,d,e,m},x] && EqQ[c*d^2-b*d*e+a*e^2,0] && (IntegerQ[m] || GtQ[d,0]) &&
+          d^(m+IntPart[p])*(a+b*x+c*x^2)^FracPart[p]/((1+e*x/d)^FracPart[p]*(a/d+(c*x)/e)^FracPart[p]) \\[Star] Int[(1+e*x/d)^(m+p)*(a/d+c/e*x)^p,x] /;
+        FreeQ[{a,b,c,d,e,m,p},x] && EqQ[c*d^2-b*d*e+a*e^2,0] && (IntegerQ[m] || GtQ[d,0]) &&
           Not[IGtQ[m,0] && (IntegerQ[3*p] || IntegerQ[4*p])]",
         desc: "Apply a recurrence relation that reduces the integral.",
         refs: [],
         pattern:  rubi_shared_pattern_2(symbols),
         with: [a__, b__, c__, d__, e__, m_, p_, x_],
         optional: [a__, b__, c__, e__],
-        x_free: [a__, b__, c__, d__, e__, m_],
+        x_free: [a__, b__, c__, d__, e__, m_, p_],
         when: {
-            freeq!([a__, b__, c__, d__, e__, m_], x_)
+            freeq!([a__, b__, c__, d__, e__, m_, p_], x_)
                 && eqq!(&c__ * d__.pow(2) - &b__ * &d__ * &e__ + &a__ * e__.pow(2), 0)
                 && (integerq!(m_) || gtq!(d__, 0))
                 && !(igtq!(m_, 0)
@@ -1008,7 +1011,7 @@ fn push_rules_rule_1138(rules: &mut Vec<RubiRule>) {
             let frac_p = rubi_frac_part(&p_);
             let normalized_linear = Atom::num(1) + &e__ * x_ / &d__;
             let transformed_affine = &a__ / &d__ + &c__ * x_ / &e__;
-            let coefficient = d__.pow(&m_)
+            let coefficient = d__.pow(&m_ + rubi_int_part(&p_))
                 * (&a__ + &b__ * x_ + &c__ * x_.pow(2)).pow(&frac_p)
                 / (normalized_linear.pow(&frac_p) * transformed_affine.pow(&frac_p));
             let recursive_integrand = normalized_linear.pow(&m_ + &p_)
@@ -1019,19 +1022,20 @@ fn push_rules_rule_1138(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_1139(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) allowed p to depend on x in a constant prefactor.
     rubi_symb!(symbols; a__, b__, c__, d__, e__, m_, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 1139,
         source: "Int[(d_+e_.*x_)^m_*(a_.+b_.*x_+c_.*x_^2)^p_,x_Symbol] :=
           d^IntPart[m]*(d+e*x)^FracPart[m]/(1+e*x/d)^FracPart[m] \\[Star] Int[(1+e*x/d)^m*(a+b*x+c*x^2)^p,x] /;
-        FreeQ[{a,b,c,d,e,m},x] && EqQ[c*d^2-b*d*e+a*e^2,0] && Not[IntegerQ[m] || GtQ[d,0]]",
+        FreeQ[{a,b,c,d,e,m,p},x] && EqQ[c*d^2-b*d*e+a*e^2,0] && Not[IntegerQ[m] || GtQ[d,0]]",
         desc: "Apply a recurrence relation that reduces the integral.",
         refs: [],
         pattern:  rubi_shared_pattern_2(symbols),
         with: [a__, b__, c__, d__, e__, m_, p_, x_],
         optional: [a__, b__, c__, e__],
         when: {
-            freeq!([a__, b__, c__, d__, e__, m_], x_)
+            freeq!([a__, b__, c__, d__, e__, m_, p_], x_)
                 && eqq!(&c__ * d__.pow(2) - &b__ * &d__ * &e__ + &a__ * e__.pow(2), 0)
                 && !(integerq!(m_) || gtq!(d__, 0))
         },

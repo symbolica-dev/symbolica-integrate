@@ -334,11 +334,12 @@ fn push_rules_rule_7176(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_7177(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) multiplied by d instead of dividing.
     rubi_symb!(a__, b__, d_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 7177,
         source: "Int[ProductLog[a_.+b_.*x_]/(d_+d_.*ProductLog[a_.+b_.*x_]),x_Symbol] :=
-          d*x - Int[1/(d+d*ProductLog[a+b*x]),x] /;
+          x/d - Int[1/(d+d*ProductLog[a+b*x]),x] /;
         FreeQ[{a,b,d},x]",
         desc: "Algebraic simplification",
         refs: [],
@@ -348,7 +349,7 @@ fn push_rules_rule_7177(rules: &mut Vec<RubiRule>) {
         when: { freeq!([a__, b__, d_], x_) },
         rhs: {
             let argument = &a__ + &b__ * x_;
-            rubi_simp(&(&d_ * x_), x_) - rubi_rhs_int(&(Atom::num(1) / (&d_ + &d_ * rubi_product_log(argument))), x_)
+            rubi_simp(&(x_ / &d_), x_) - rubi_rhs_int(&(Atom::num(1) / (&d_ + &d_ * rubi_product_log(argument))), x_)
         },
     ));
 }

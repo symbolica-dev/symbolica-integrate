@@ -766,12 +766,13 @@ fn push_rules_rule_471(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_472(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) allowed p to depend on x in a constant prefactor.
     rubi_symb!(symbols; a__, b__, c__, d__, n_, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 472,
         source: "Int[(c_+d_.*x_)^n_*(a_+b_.*x_^2)^p_,x_Symbol] :=
           a^(p+1)*c^(n-1)*((c-d*x)/c)^(p+1)/(a/c+b*x/d)^(p+1) \\[Star] Int[(1+d*x/c)^(n+p)*(a/c+b/d*x)^p,x] /;
-        FreeQ[{a,b,c,d,n},x] && EqQ[b*c^2+a*d^2,0] && (IntegerQ[n] || GtQ[c,0]) && GtQ[a,0] &&
+        FreeQ[{a,b,c,d,n,p},x] && EqQ[b*c^2+a*d^2,0] && (IntegerQ[n] || GtQ[c,0]) && GtQ[a,0] &&
           Not[IntegerQ[n] && (IntegerQ[3*p] || IntegerQ[4*p])]",
         desc: "Apply a recurrence relation that reduces the integral.",
         refs: [],
@@ -780,7 +781,7 @@ fn push_rules_rule_472(rules: &mut Vec<RubiRule>) {
         optional: [b__, d__],
         x_free: [a__, b__, c__, d__, n_, p_],
         when: {
-            freeq!([a__, b__, c__, d__, n_], x_)
+            freeq!([a__, b__, c__, d__, n_, p_], x_)
                 && eqq!(&b__ * c__.pow(2) + &a__ * d__.pow(2), 0)
                 && (integerq!(n_) || gtq!(c__, 0))
                 && gtq!(a__, 0)
@@ -804,21 +805,22 @@ fn push_rules_rule_472(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_473(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) allowed p to depend on x in a constant prefactor.
     rubi_symb!(symbols; a__, b__, c__, d__, n_, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 473,
         source: "Int[(c_+d_.*x_)^n_*(a_+b_.*x_^2)^p_,x_Symbol] :=
           c^(n-1)*(a+b*x^2)^(p+1)/((1+d*x/c)^(p+1)*(a/c+(b*x)/d)^(p+1)) \\[Star] Int[(1+d*x/c)^(n+p)*(a/c+b/d*x)^p,x] /;
-        FreeQ[{a,b,c,d,n},x] && EqQ[b*c^2+a*d^2,0] && (IntegerQ[n] || GtQ[c,0]) && Not[GtQ[a,0]] &&
+        FreeQ[{a,b,c,d,n,p},x] && EqQ[b*c^2+a*d^2,0] && (IntegerQ[n] || GtQ[c,0]) && Not[GtQ[a,0]] &&
           Not[IntegerQ[n] && (IntegerQ[3*p] || IntegerQ[4*p])]",
         desc: "Apply a recurrence relation that reduces the integral.",
         refs: [],
         pattern:  rubi_shared_pattern_1(symbols),
         with: [a__, b__, c__, d__, n_, p_, x_],
         optional: [b__, d__],
-        x_free: [a__, b__, c__, d__, n_],
+        x_free: [a__, b__, c__, d__, n_, p_],
         when: {
-            freeq!([a__, b__, c__, d__, n_], x_)
+            freeq!([a__, b__, c__, d__, n_, p_], x_)
                 && eqq!(&b__ * c__.pow(2) + &a__ * d__.pow(2), 0)
                 && (integerq!(n_) || gtq!(c__, 0))
                 && !gtq!(a__, 0)
@@ -1858,11 +1860,12 @@ fn push_rules_rule_501(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_502(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) used the cube root instead of its reciprocal.
     rubi_symb!(symbols; a__, b__, c__, d__, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 502,
         source: "Int[1/((c_+d_.*x_)*(a_+b_.*x_^2)^(1/3)),x_Symbol] :=
-          a^(1/3) \\[Star] Int[1/((c+d*x)*(1-3*d*x/c)^(1/3)*(1+3*d*x/c)^(1/3)),x] /;
+          a^(-1/3) \\[Star] Int[1/((c+d*x)*(1-3*d*x/c)^(1/3)*(1+3*d*x/c)^(1/3)),x] /;
         FreeQ[{a,b,c,d},x] && EqQ[b*c^2+9*a*d^2,0] && GtQ[a,0]",
         desc: "Apply a recurrence relation that reduces the integral.",
         refs: [],
@@ -1885,7 +1888,7 @@ fn push_rules_rule_502(rules: &mut Vec<RubiRule>) {
                             .pow((1, 3)))),
                 x_,
             );
-            rubi_star(a__.pow((1, 3)), primitive)
+            rubi_star(a__.pow((-1, 3)), primitive)
         },
     ));
 }

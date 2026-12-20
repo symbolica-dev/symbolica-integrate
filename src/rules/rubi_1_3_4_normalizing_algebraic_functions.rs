@@ -963,11 +963,12 @@ fn push_rules_rule_2053(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_2054(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) used c instead of the monomial scale f.
     rubi_symb!(a__, b__, c__, d__, e__, f__, m_, n_, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 2054,
         source: "Int[(f_*x_)^m_*(e_.*(a_.+b_.*x_^n_.)/(c_+d_.*x_^n_.))^p_,x_Symbol] :=
-          Simp[(c*x)^m/x^m] \\[Star] Int[x^m*(e*(a+b*x^n)/(c+d*x^n))^p,x] /;
+          Simp[(f*x)^m/x^m] \\[Star] Int[x^m*(e*(a+b*x^n)/(c+d*x^n))^p,x] /;
         FreeQ[{a,b,c,d,e,f,m,n,p},x] && IntegerQ[Simplify[(m+1)/n]]",
         desc: "Piecewise constant extraction",
         refs: [],
@@ -985,7 +986,7 @@ fn push_rules_rule_2054(rules: &mut Vec<RubiRule>) {
                 panic!("Rubi RHS invariant was not established by the rule condition");
             }
 
-            let coefficient = rubi_simp(&(((&c__ * x_).pow(&m_)) / x_.pow(&m_)), x_);
+            let coefficient = rubi_simp(&(((&f__ * x_).pow(&m_)) / x_.pow(&m_)), x_);
             let recursive_integrand =
                 x_.pow(&m_) * (&e__ * (&a__ + &b__ * x_.pow(&n_)) / recursive_denominator).pow(&p_);
 

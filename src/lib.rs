@@ -1208,7 +1208,7 @@ thread_local! {
     static RUBI_EXPLANATION_STEPS: RefCell<Option<Vec<IntegrationStep>>> = const { RefCell::new(None) };
     #[cfg(feature = "steps")]
     static RUBI_STEPS_ACTIVE: Cell<bool> = const { Cell::new(false) };
-    #[cfg(feature = "steps")]
+    #[cfg(any(test, feature = "steps"))]
     static RUBI_CAPTURE_RULE_RHS: Cell<bool> = const { Cell::new(false) };
     #[cfg(feature = "steps")]
     static RUBI_STEP_DEPTH: Cell<usize> = const { Cell::new(0) };
@@ -1313,12 +1313,12 @@ impl Drop for RubiStepDepth {
     }
 }
 
-#[cfg(feature = "steps")]
+#[cfg(any(test, feature = "steps"))]
 struct RubiRhsCapture {
     previous: bool,
 }
 
-#[cfg(feature = "steps")]
+#[cfg(any(test, feature = "steps"))]
 impl RubiRhsCapture {
     fn push() -> Self {
         let previous = RUBI_CAPTURE_RULE_RHS.with(|capture| capture.replace(true));
@@ -1326,7 +1326,7 @@ impl RubiRhsCapture {
     }
 }
 
-#[cfg(feature = "steps")]
+#[cfg(any(test, feature = "steps"))]
 impl Drop for RubiRhsCapture {
     fn drop(&mut self) {
         RUBI_CAPTURE_RULE_RHS.with(|capture| capture.set(self.previous));
@@ -6045,7 +6045,8 @@ fn rubi_remove_common_free_power_content(expr: &Atom, x: Symbol) -> Option<Atom>
         return None;
     }
 
-    let mut candidates = free_power_factors(&terms[0], x);
+    let first = rubi_mathematica_first_sum_term_in(expr, x)?;
+    let mut candidates = free_power_factors(&first, x);
     candidates.sort_by_key(|(_, exponent)| integer_i64(exponent) == Some(1));
     'candidate: for (base, m) in candidates {
         let mut exponents = Vec::new();
@@ -6110,17 +6111,18 @@ fn free_power_factor(expr: &Atom, x: Symbol) -> Option<(Atom, Atom)> {
 
 fn exponent_of_free_power_factor(expr: &Atom, base: &Atom) -> Option<Atom> {
     if let AtomView::Mul(mul) = expr.as_view() {
+        // In -(-1)^r the explicit power takes precedence over the sign,
+        // regardless of where Symbolica stores the coefficient.
+        let mut implicit = false;
         for factor in mul {
-            if let Some((factor_base, exponent)) = power_factor(&factor.to_owned()) {
-                if factor_base == *base {
-                    return Some(exponent);
-                }
+            if let AtomView::Pow(power) = factor
+                && power.get_base() == base.as_view()
+            {
+                return Some(power.get_exp().to_owned());
             }
-            if factor.to_owned() == *base {
-                return Some(Atom::num(1));
-            }
+            implicit |= factor == base.as_view();
         }
-        return None;
+        return implicit.then(|| Atom::num(1));
     }
 
     if let Some((factor_base, exponent)) = power_factor(expr) {
@@ -10919,8 +10921,11 @@ fn rubi_finished_primitive_q(expr: &Atom) -> bool {
 }
 
 fn rubi_rule_deferred_primitive_q(expr: &Atom, integrand: &Atom, x: Symbol) -> bool {
+    // Only the original held integral represents no progress. A zero test on
+    // formal derivatives can be inconclusive even when the new terms cancel
+    // against another summand later in the integration.
     (rubi_contains_unintegrable(expr) || !rubi_integral_free_q(expr))
-        && !eqq!(expr, rubi_deferred_integral(integrand, x))
+        && *expr != rubi_deferred_integral(integrand, x)
 }
 
 fn polynomial_inverse_mod(poly: &Atom, modulus: &Atom, x: Symbol) -> Option<Atom> {
@@ -18491,7 +18496,17 @@ fn rubi_mathematica_first_sum_term(expr: &Atom) -> Option<Atom> {
                 .filter(|term| !rubi_contains_noninteger_power(*term))
                 .min_by(|left, right| rubi_mathematica_monomial_cmp(*left, *right))
         })
-        .or_else(|| terms.first().copied())
+        .or_else(|| {
+            // Among fractional powers, remove the lowest phase first.
+            // Symbolica's storage order can put an exponential before (-1)^r.
+            let minus_one = Atom::num(-1);
+            terms.iter().copied().min_by_key(|term| {
+                exponent_of_free_power_factor(&term.to_owned(), &minus_one)
+                    .and_then(|power| rational_number(&power))
+                    .map(Rational::from)
+                    .unwrap_or_else(|| Rational::from(1))
+            })
+        })
         .map(|term| term.to_owned())
 }
 
@@ -19787,6 +19802,7 @@ fn rubi_log_base(base: &Atom, expr: &Atom) -> Atom {
 
 /// A function-of-logarithm decomposition and its substitution exponent.
 struct RubiFunctionOfLog {
+    variable: FreshSubstitutionSymbol,
     function: Atom,
     argument: Atom,
     n: Atom,
@@ -19806,7 +19822,8 @@ fn rubi_function_of_log(expr: &Atom, x: Symbol) -> Option<RubiFunctionOfLog> {
     }
 
     Some(RubiFunctionOfLog {
-        function: rubi_subst(&transformed, substitution_symbol, Atom::var(x)),
+        variable: substitution_guard,
+        function: transformed,
         argument,
         n,
     })
@@ -20280,6 +20297,25 @@ fn rubi_factor_fractional_power_radicands(expr: AtomView<'_>, x: Symbol) -> Atom
                 && !freeq!(base, x)
                 && rubi_rational_function_q(&base, x)
             {
+                // Distributing the outer exponent is branch-safe for powers
+                // of positive bases. It need not hold for a general complex x.
+                if let AtomView::Mul(factors) = base.as_view()
+                    && let Some(product) = factors
+                        .into_iter()
+                        .map(|factor| {
+                            let AtomView::Pow(p) = factor else {
+                                return None;
+                            };
+                            let k = raw_integer_i64(p.get_exp())?;
+                            p.get_base()
+                                .is_positive()
+                                .is_true()
+                                .then(|| p.get_base().pow(&exponent * k))
+                        })
+                        .product::<Option<Atom>>()
+                {
+                    return product;
+                }
                 let (numerator, denominator) = rational_numerator_denominator_unexpanded(&base)
                     .unwrap_or_else(|| (base.to_owned(), Atom::num(1)));
                 let factored_base = numerator.factor() / denominator.factor();
@@ -21875,6 +21911,16 @@ fn rubi_simp_help(expr: &Atom, x: Symbol) -> Atom {
 
             let (numeric_factor, nonnumeric_factors) =
                 rubi_numeric_and_nonnumeric_factors(&free_factors);
+            // Opposite sums multiplying the same held integral must cancel
+            // even if simplification puts the minus sign inside one sum.
+            if matches!(nonfree_factors.as_view(), AtomView::Fun(f)
+                if f.get_symbol() == rubi_symbols().unintegrable)
+                && rubi_sum_q(&nonnumeric_factors)
+            {
+                return map_sum_terms(&nonnumeric_factors, |term| {
+                    &numeric_factor * term * &nonfree_factors
+                });
+            }
             let free_factors = numeric_factor
                 * rubi_smart_simplify(&(nonnumeric_factors * x_atom.pow(2)))
                 / Atom::var(x).pow(2);
@@ -23827,7 +23873,7 @@ fn rubi_rhs_int(expr: impl RubiAtomArgument, x: Symbol) -> Atom {
     // the recursive Rubi rules, e.g. Csc[z+Pi/2] becomes Sec[z].
     let expr = expr.rubi_atom_or_view();
     let evaluated = rubi_reduce_builtin_trig_pi_shifts_view(expr.as_view());
-    #[cfg(feature = "steps")]
+    #[cfg(any(test, feature = "steps"))]
     if RUBI_CAPTURE_RULE_RHS.with(Cell::get) {
         return rubi_symbols().rubi_int.call((evaluated, Atom::var(x)));
     }
@@ -25221,6 +25267,9 @@ fn binomial_i64(n: i64, k: i64) -> Option<i64> {
 }
 
 #[cfg(test)]
+mod issue_66;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -25647,12 +25696,16 @@ mod tests {
              -c*(-d+e*x^n)/((c*d^2+a*e^2)*(a+c*x^(2*n)))"
         );
 
-        assert_eq!(
-            rubi_smart_apart(&integrand, x),
-            expected,
-            "Mathematica Apart[] treats x^n as the rational kernel"
-        );
-        assert_eq!(rubi_expand_expression(&integrand, x), expected);
+        // Factorization may put the minus sign inside the linear numerator.
+        // Compare each fraction separately so that recombining them fails.
+        let fractions = |expr: &Atom| {
+            let mut terms: Vec<_> = rubi_add_terms(expr).iter().map(|t| t.expand()).collect();
+            terms.sort();
+            terms
+        };
+        let expected = fractions(&expected);
+        assert_eq!(fractions(&rubi_smart_apart(&integrand, x)), expected);
+        assert_eq!(fractions(&rubi_expand_expression(&integrand, x)), expected);
     }
 
     #[test]
@@ -26379,6 +26432,14 @@ mod tests {
     }
 
     #[test]
+    fn rubi_simp_cancels_opposite_coefficients_of_a_held_integral() {
+        let x = symbol!("x");
+        let held = rubi_unintegrable(parse!("f(x)"), x);
+        let sum = parse!("(a-b)/2") * &held + parse!("(b-a)/2") * held;
+        assert!(rubi_simp(&sum, x).is_zero());
+    }
+
+    #[test]
     fn rubi_simp_collapses_equal_power_conjugate_root_product() {
         let input = parse!("1/((1+sqrt(1+x^2))^2*(1-sqrt(1+x^2))^2)");
         let simplified = rubi_simp(&input, symbol!("x"));
@@ -26813,8 +26874,13 @@ mod tests {
 
     #[test]
     fn integrates_products_of_symbolic_exponentials_via_rubi_23100() {
-        assert_derivative_round_trip(parse!("a^x/b^x"));
-        assert_derivative_round_trip(parse!("a^x*b^x"));
+        // Combining the bases loses a multiple of 2*pi*i on some branches.
+        for input in ["a^x/b^x", "a^x*b^x", "a^(1+2*x)*b^(3-4*x)"] {
+            let x = symbol!("x");
+            let f = parse!(input);
+            let primitive = integrate(&f, x).unwrap();
+            assert!((primitive.derivative(x) - f).together().expand().is_zero());
+        }
     }
 
     #[test]
@@ -29184,9 +29250,19 @@ mod tests {
             !primitive.to_string().contains("(-4/3)^(1/3)"),
             "Rubi Rt[-4/3,3] should not be emitted as a plain fractional power: {primitive}"
         );
+        // Symbolica 3.0.2 panics when adjoining the reciprocal radicals in
+        // zero_test. Combine the positive cube roots in each coefficient first.
         let residual = (primitive.derivative(x) - integrand).together();
+        let (numerator, _) = rational_numerator_denominator_unexpanded(&residual).unwrap();
+        let reduced = map_sum_terms(&numerator.expand(), |term| {
+            let (scale, roots) = rubi_numeric_and_nonnumeric_factors(&rubi_free_factors(term, x));
+            assert!(roots.is_positive().is_true());
+            let cube = roots.pow(3).expand();
+            assert!(rational_number(&cube).is_some());
+            scale * rubi_rt(&cube, 3) * rubi_nonfree_factors(term, x)
+        });
         assert!(
-            residual_is_zero(&residual),
+            reduced.is_zero(),
             "primitive derivative mismatch: {residual}"
         );
     }
@@ -32426,14 +32502,18 @@ mod tests {
 
     #[test]
     fn simplify_integrand_pulls_integer_powers_from_fractional_power_like_timofeev_565() {
-        let x = symbol!("x");
-        let integrand = parse!("(x^2*(1+x^2)^6)^(1/3)/(1+x^2)");
-        let simplified = rubi_simplify_integrand(&integrand, x);
-        let expected = parse!("x^(2/3)*(1+x^2)");
+        let x = symbol!("positive_x_565"; Positive);
+        let integrand =
+            parse!("(positive_x_565^2*(1+positive_x_565^2)^6)^(1/3)/(1+positive_x_565^2)");
+        let expected = parse!("positive_x_565^(2/3)*(1+positive_x_565^2)");
+        assert_eq!(rubi_simplify_integrand(&integrand, x), expected);
 
-        assert!(
-            residual_is_zero(&(simplified.to_owned() - expected)),
-            "SimplifyIntegrand should follow Rubi's Timofeev 565 payload; got {simplified}"
+        // At x = -1 the original expression is 2, but x^(2/3)*(1+x^2)
+        // is nonreal on the principal branch.
+        let unrestricted = parse!("(x^2*(1+x^2)^6)^(1/3)/(1+x^2)");
+        assert_eq!(
+            rubi_simplify_integrand(&unrestricted, symbol!("x")),
+            unrestricted
         );
     }
 

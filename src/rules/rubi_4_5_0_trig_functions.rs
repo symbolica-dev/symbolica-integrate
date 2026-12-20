@@ -6937,12 +6937,13 @@ fn push_rules_rule_4436(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_4437(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) used cosine instead of cosecant in the recursive integral.
     rubi_symb!(a__, b__, c__, d__, m_, n_, p_, x_, e__, f__);
     rules.push_rubi_rule(rubi_rule!(
         order: 4437,
         source: "Int[(a_.+b_.*csc[e_.+f_.*x_])^m_.*(c_.*(d_.*csc[e_.+f_.*x_])^p_)^n_,x_Symbol] :=
           c^IntPart[n]*(c*(d*Csc[e + f*x])^p)^FracPart[n]/(d*Csc[e + f*x])^(p*FracPart[n]) \\[Star]
-            Int[(a+b*Cos[e+f*x])^m*(d*Cos[e+f*x])^(n*p),x] /;
+            Int[(a+b*Csc[e+f*x])^m*(d*Csc[e+f*x])^(n*p),x] /;
         FreeQ[{a,b,c,d,e,f,m,n,p},x] && Not[IntegerQ[n]]",
         desc: "Piecewise constant extraction",
         refs: [],
@@ -6956,10 +6957,9 @@ fn push_rules_rule_4437(rules: &mut Vec<RubiRule>) {
         rhs: {
             let angle = &e__ + &f__ * x_;
             let csc = angle.csc();
-            let cos = angle.cos();
             let frac_n = rubi_frac_part(&n_);
             let scaled = &d__ * &csc;
-            let recursive = rubi_rhs_int(&((&a__ + &b__ * &cos).pow(&m_) * (&d__ * cos).pow(&n_ * &p_)), x_);
+            let recursive = rubi_rhs_int(&((&a__ + &b__ * &csc).pow(&m_) * scaled.pow(&n_ * &p_)), x_);
 
             rubi_star(c__.pow(rubi_int_part(&n_)) * (&c__ * scaled.pow(&p_)).pow(&frac_n)
                     / scaled.pow(&p_ * frac_n), recursive)
@@ -15161,12 +15161,13 @@ fn push_rules_rule_4645(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_4646(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) dropped the c term when reversing the trinomial.
     rubi_symb!(symbols; a__, b__, c__, d__, m_, n_, n2_, p_, x_, e__);
     rules.push_rubi_rule(rubi_rule!(
         order: 4646,
         source: "Int[sin[d_.+e_.*x_]^m_.*(a_.+b_.*sec[d_.+e_.*x_]^n_.+c_.*sec[d_.+e_.*x_]^n2_)^p_.,x_Symbol] :=
           Module[{f=FreeFactors[Cos[d+e*x],x]},
-          -f/e \\[Star] Subst[Int[(1-f^2*x^2)^((m-1)/2)*(b+a*(f*x)^n)^p/(f*x)^(n*p),x],x,Cos[d+e*x]/f]] /;
+          -f/e \\[Star] Subst[Int[(1-f^2*x^2)^((m-1)/2)*(c+b*(f*x)^n+a*(f*x)^(2*n))^p/(f*x)^(2*n*p),x],x,Cos[d+e*x]/f]] /;
         FreeQ[{a,b,c,d,e},x] && EqQ[n2,2*n] && IntegerQ[(m-1)/2] && IntegersQ[n,p]",
         desc: "Integration by substitution",
         refs: [],
@@ -15187,8 +15188,9 @@ fn push_rules_rule_4646(rules: &mut Vec<RubiRule>) {
             let cos = angle.cos();
             let ff = rubi_free_factors(&cos, x_);
             let transformed = (Atom::num(1) - ff.pow(2) * z.pow(2)).pow((&m_ - 1) / 2)
-                * (&b__ + &a__ * (&ff * &z).pow(&n_)).pow(&p_)
-                / (&ff * &z).pow(&n_ * &p_);
+                * (&c__ + &b__ * (&ff * &z).pow(&n_) + &a__ * (&ff * &z).pow(Atom::num(2) * &n_))
+                    .pow(&p_)
+                / (&ff * &z).pow(Atom::num(2) * &n_ * &p_);
             let primitive = rubi_rhs_int(&transformed, sub);
 
             let substituted = rubi_subst(&primitive, sub, cos / &ff);
@@ -15198,12 +15200,13 @@ fn push_rules_rule_4646(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_4647(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) dropped the c term when reversing the trinomial.
     rubi_symb!(symbols; a__, b__, c__, d__, m_, n_, n2_, p_, x_, e__);
     rules.push_rubi_rule(rubi_rule!(
         order: 4647,
         source: "Int[cos[d_.+e_.*x_]^m_.*(a_.+b_.*csc[d_.+e_.*x_]^n_.+c_.*csc[d_.+e_.*x_]^n2_)^p_.,x_Symbol] :=
           Module[{f=FreeFactors[Sin[d+e*x],x]},
-          f/e \\[Star] Subst[Int[(1-f^2*x^2)^((m-1)/2)*(b+a*(f*x)^n)^p/(f*x)^(n*p),x],x,Sin[d+e*x]/f]] /;
+          f/e \\[Star] Subst[Int[(1-f^2*x^2)^((m-1)/2)*(c+b*(f*x)^n+a*(f*x)^(2*n))^p/(f*x)^(2*n*p),x],x,Sin[d+e*x]/f]] /;
         FreeQ[{a,b,c,d,e},x] && EqQ[n2,2*n] && IntegerQ[(m-1)/2] && IntegersQ[n,p]",
         desc: "Integration by substitution",
         refs: [],
@@ -15224,8 +15227,9 @@ fn push_rules_rule_4647(rules: &mut Vec<RubiRule>) {
             let sin = angle.sin();
             let ff = rubi_free_factors(&sin, x_);
             let transformed = (Atom::num(1) - ff.pow(2) * z.pow(2)).pow((&m_ - 1) / 2)
-                * (&b__ + &a__ * (&ff * &z).pow(&n_)).pow(&p_)
-                / (&ff * &z).pow(&n_ * &p_);
+                * (&c__ + &b__ * (&ff * &z).pow(&n_) + &a__ * (&ff * &z).pow(Atom::num(2) * &n_))
+                    .pow(&p_)
+                / (&ff * &z).pow(Atom::num(2) * &n_ * &p_);
             let primitive = rubi_rhs_int(&transformed, sub);
 
             let substituted = rubi_subst(&primitive, sub, sin / &ff);
@@ -15443,12 +15447,13 @@ fn push_rules_rule_4653(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_4656(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) used c instead of a for the highest reversed power.
     rubi_symb!(symbols; a__, b__, c__, d__, m_, n_, n2_, p_, x_, e__);
     rules.push_rubi_rule(rubi_rule!(
         order: 4656,
         source: "Int[tan[d_.+e_.*x_]^m_.*(a_+b_.*sec[d_.+e_.*x_]^n_.+c_.*sec[d_.+e_.*x_]^n2_.)^p_.,x_Symbol] :=
           Module[{f=FreeFactors[Cos[d+e*x],x]},
-          -1/(e*f^(m+n*p-1)) \\[Star] Subst[Int[(1-f^2*x^2)^((m-1)/2)*(c+b*(f*x)^n+c*(f*x)^(2*n))^p/x^(m+2*n*p),x],x,Cos[d+e*x]/f]] /;
+          -1/(e*f^(m+n*p-1)) \\[Star] Subst[Int[(1-f^2*x^2)^((m-1)/2)*(c+b*(f*x)^n+a*(f*x)^(2*n))^p/x^(m+2*n*p),x],x,Cos[d+e*x]/f]] /;
         FreeQ[{a,b,c,d,e,n},x] && EqQ[n2,2*n] && IntegerQ[(m-1)/2] && IntegerQ[n] && IntegerQ[p]",
         desc: "Integration by substitution",
         refs: [],
@@ -15470,7 +15475,7 @@ fn push_rules_rule_4656(rules: &mut Vec<RubiRule>) {
             let cos = angle.cos();
             let ff = rubi_free_factors(&cos, x_);
             let transformed = (Atom::num(1) - ff.pow(2) * z.pow(2)).pow((&m_ - 1) / 2)
-                * (&c__ + &b__ * (&ff * &z).pow(&n_) + &c__ * (&ff * &z).pow(Atom::num(2) * &n_))
+                * (&c__ + &b__ * (&ff * &z).pow(&n_) + &a__ * (&ff * &z).pow(Atom::num(2) * &n_))
                     .pow(&p_)
                 / z.pow(&m_ + Atom::num(2) * &n_ * &p_);
             let primitive = rubi_rhs_int(&transformed, sub);
@@ -15483,12 +15488,14 @@ fn push_rules_rule_4656(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_4657(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) used c instead of a for the highest reversed power.
+    // Upstream Rubi (#66) mixed secant and cosecant in the same trinomial.
     rubi_symb!(symbols; a__, b__, c__, d__, m_, n_, n2_, p_, x_, e__);
     rules.push_rubi_rule(rubi_rule!(
         order: 4657,
-        source: "Int[cot[d_.+e_.*x_]^m_.*(a_+b_.*csc[d_.+e_.*x_]^n_.+c_.*sec[d_.+e_.*x_]^n2_.)^p_.,x_Symbol] :=
+        source: "Int[cot[d_.+e_.*x_]^m_.*(a_+b_.*csc[d_.+e_.*x_]^n_.+c_.*csc[d_.+e_.*x_]^n2_.)^p_.,x_Symbol] :=
           Module[{f=FreeFactors[Sin[d+e*x],x]},
-          1/(e*f^(m+n*p-1)) \\[Star] Subst[Int[(1-f^2*x^2)^((m-1)/2)*(c+b*(f*x)^n+c*(f*x)^(2*n))^p/x^(m+2*n*p),x],x,Sin[d+e*x]/f]] /;
+          1/(e*f^(m+n*p-1)) \\[Star] Subst[Int[(1-f^2*x^2)^((m-1)/2)*(c+b*(f*x)^n+a*(f*x)^(2*n))^p/x^(m+2*n*p),x],x,Sin[d+e*x]/f]] /;
         FreeQ[{a,b,c,d,e,n},x] && EqQ[n2,2*n] && IntegerQ[(m-1)/2] && IntegerQ[n] && IntegerQ[p]",
         desc: "Integration by substitution",
         refs: [],
@@ -15510,7 +15517,7 @@ fn push_rules_rule_4657(rules: &mut Vec<RubiRule>) {
             let sin = angle.sin();
             let ff = rubi_free_factors(&sin, x_);
             let transformed = (Atom::num(1) - ff.pow(2) * z.pow(2)).pow((&m_ - 1) / 2)
-                * (&c__ + &b__ * (&ff * &z).pow(&n_) + &c__ * (&ff * &z).pow(Atom::num(2) * &n_))
+                * (&c__ + &b__ * (&ff * &z).pow(&n_) + &a__ * (&ff * &z).pow(Atom::num(2) * &n_))
                     .pow(&p_)
                 / z.pow(&m_ + Atom::num(2) * &n_ * &p_);
             let primitive = rubi_rhs_int(&transformed, sub);
@@ -15563,10 +15570,11 @@ fn push_rules_rule_4658(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_4659(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) mixed secant and cosecant in the same trinomial.
     rubi_symb!(symbols; a__, b__, c__, d__, m_, n_, n2_, p_, x_, e__);
     rules.push_rubi_rule(rubi_rule!(
         order: 4659,
-        source: "Int[cot[d_.+e_.*x_]^m_.*(a_+b_.*csc[d_.+e_.*x_]^n_+c_.*sec[d_.+e_.*x_]^n2_.)^p_.,x_Symbol] :=
+        source: "Int[cot[d_.+e_.*x_]^m_.*(a_+b_.*csc[d_.+e_.*x_]^n_+c_.*csc[d_.+e_.*x_]^n2_.)^p_.,x_Symbol] :=
           Module[{f=FreeFactors[Cot[d+e*x],x]},
           -f^(m+1)/e \\[Star] Subst[Int[x^m*ExpandToSum[a+b*(1+f^2*x^2)^(n/2)+c*(1+f^2*x^2)^n,x]^p/(1+f^2*x^2),x],x,Cot[d+e*x]/f]] /;
         FreeQ[{a,b,c,d,e},x] && EqQ[n2,2*n] && IntegerQ[m/2] && IntegerQ[n/2]",
@@ -16728,6 +16736,7 @@ fn rubi_shared_pattern_54(symbols: &RubiSymbols) -> Atom {
 }
 
 #[inline(never)]
+// Upstream Rubi (#66) mixed secant and cosecant in rules 4657 and 4659.
 fn rubi_shared_pattern_55(symbols: &RubiSymbols) -> Atom {
     let a__ = symbols.a__;
     let b__ = symbols.b__;
@@ -16740,7 +16749,7 @@ fn rubi_shared_pattern_55(symbols: &RubiSymbols) -> Atom {
     let p_ = symbols.p_;
     let x_ = symbols.x_;
     i_cot(d__ + e__ * x_).pow(m_)
-        * (a__ + b__ * i_csc(d__ + e__ * x_).pow(n_) + c__ * i_sec(d__ + e__ * x_).pow(n2_)).pow(p_)
+        * (a__ + b__ * i_csc(d__ + e__ * x_).pow(n_) + c__ * i_csc(d__ + e__ * x_).pow(n2_)).pow(p_)
 }
 
 #[inline(never)]

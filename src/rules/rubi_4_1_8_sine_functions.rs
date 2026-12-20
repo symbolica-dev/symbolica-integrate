@@ -8,12 +8,13 @@ pub(super) fn push_rules(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_3721(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) lost the factor (f*x)^p in the b term.
     rubi_symb!(symbols; a__, b__, c__, d__, e__, m_, n_, p_, q_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 3721,
         source: "Int[sin[d_.+e_.*x_]^m_*(a_+b_.*cos[d_.+e_.*x_]^p_+c_.*sin[d_.+e_.*x_]^q_)^n_,x_Symbol] :=
           Module[{f=FreeFactors[Cot[d+e*x],x]},
-          -f/e \\[Star] Subst[Int[ExpandToSum[c+b*(1+f^2*x^2)^(q/2-p/2)+a*(1+f^2*x^2)^(q/2),x]^n/(1+f^2*x^2)^(m/2+n*q/2+1),x],x,Cot[d+e*x]/f]] /;
+          -f/e \\[Star] Subst[Int[ExpandToSum[c+b*(f*x)^p*(1+f^2*x^2)^(q/2-p/2)+a*(1+f^2*x^2)^(q/2),x]^n/(1+f^2*x^2)^(m/2+n*q/2+1),x],x,Cot[d+e*x]/f]] /;
         FreeQ[{a,b,c,d,e},x] && IntegerQ[m/2] && IntegerQ[p/2] && IntegerQ[q/2] && IntegerQ[n] && GtQ[p,0] && LeQ[p,q]",
         desc: "Integration by substitution",
         refs: [],
@@ -38,7 +39,7 @@ fn push_rules_rule_3721(rules: &mut Vec<RubiRule>) {
             let ff = rubi_free_factors(&cot, x_);
             let base = Atom::num(1) + ff.pow(2) * z.pow(2);
             let expand_to_sum = rubi_expand_to_sum(
-                &(&c__ + &b__ * base.pow(&q_ / 2 - &p_ / 2) + &a__ * base.pow(&q_ / 2)),
+                &(&c__ + &b__ * (&ff * &z).pow(&p_) * base.pow(&q_ / 2 - &p_ / 2) + &a__ * base.pow(&q_ / 2)),
                 sub,
             );
             let transformed = expand_to_sum.pow(&n_) / base.pow(&m_ / 2 + &n_ * &q_ / 2 + 1);
@@ -50,12 +51,13 @@ fn push_rules_rule_3721(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_3722(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) lost the factor (f*x)^p in the b term.
     rubi_symb!(symbols; a__, b__, c__, d__, e__, m_, n_, p_, q_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 3722,
         source: "Int[cos[d_.+e_.*x_]^m_*(a_+b_.*sin[d_.+e_.*x_]^p_+c_.*cos[d_.+e_.*x_]^q_)^n_,x_Symbol] :=
           Module[{f=FreeFactors[Tan[d+e*x],x]},
-          f/e \\[Star] Subst[Int[ExpandToSum[c+b*(1+f^2*x^2)^(q/2-p/2)+a*(1+f^2*x^2)^(q/2),x]^n/(1+f^2*x^2)^(m/2+n*q/2+1),x],x,Tan[d+e*x]/f]] /;
+          f/e \\[Star] Subst[Int[ExpandToSum[c+b*(f*x)^p*(1+f^2*x^2)^(q/2-p/2)+a*(1+f^2*x^2)^(q/2),x]^n/(1+f^2*x^2)^(m/2+n*q/2+1),x],x,Tan[d+e*x]/f]] /;
         FreeQ[{a,b,c,d,e},x] && IntegerQ[m/2] && IntegerQ[p/2] && IntegerQ[q/2] && IntegerQ[n] && GtQ[p,0] && LeQ[p,q]",
         desc: "Integration by substitution",
         refs: [],
@@ -80,7 +82,7 @@ fn push_rules_rule_3722(rules: &mut Vec<RubiRule>) {
             let ff = rubi_free_factors(&tan, x_);
             let base = Atom::num(1) + ff.pow(2) * z.pow(2);
             let expand_to_sum = rubi_expand_to_sum(
-                &(&c__ + &b__ * base.pow(&q_ / 2 - &p_ / 2) + &a__ * base.pow(&q_ / 2)),
+                &(&c__ + &b__ * (&ff * &z).pow(&p_) * base.pow(&q_ / 2 - &p_ / 2) + &a__ * base.pow(&q_ / 2)),
                 sub,
             );
             let transformed = expand_to_sum.pow(&n_) / base.pow(&m_ / 2 + &n_ * &q_ / 2 + 1);

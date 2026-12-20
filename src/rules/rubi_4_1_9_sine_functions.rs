@@ -876,13 +876,14 @@ fn push_rules_rule_3748(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_3749(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) assumed the second exponent was twice the first.
     rubi_symb!(a__, b__, c__, d__, e__, f__, m_, n_, n2_, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 3749,
         source: "Int[tan[d_.+e_.*x_]^m_.*(a_+b_.*(f_.*sin[d_.+e_.*x_])^n_+c_.*(f_.*sin[d_.+e_.*x_])^n2_.)^p_.,x_Symbol] :=
           Module[{g=FreeFactors[Sin[d+e*x],x]},
           g^(m+1)/e \\[Star] Subst[Int[x^m*(a+b*(f*g*x)^n+c*(f*g*x)^(2*n))^p/(1-g^2*x^2)^((m+1)/2),x],x,Sin[d+e*x]/g]] /;
-        FreeQ[{a,b,c,d,e,f,n},x] && IntegerQ[(m-1)/2] && IntegerQ[2*p]",
+        FreeQ[{a,b,c,d,e,f,n},x] && EqQ[n2,2*n] && IntegerQ[(m-1)/2] && IntegerQ[2*p]",
         desc: "Integration by substitution",
         refs: [],
         pattern: i_tan(d__ + e__ * x_).pow(m_)
@@ -893,6 +894,7 @@ fn push_rules_rule_3749(rules: &mut Vec<RubiRule>) {
         optional: [m_, b__, d__, e__, f__, c__, n2_, p_],
         when: {
             freeq!([a__, b__, c__, d__, e__, f__, n_], x_)
+                && eqq!(n2_, Atom::num(2) * &n_)
                 && integerq!((&m_ - 1) / 2)
                 && integerq!(Atom::num(2) * &p_)
         },
@@ -917,13 +919,14 @@ fn push_rules_rule_3749(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_3750(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) assumed the second exponent was twice the first.
     rubi_symb!(a__, b__, c__, d__, e__, f__, m_, n_, n2_, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 3750,
         source: "Int[cot[d_.+e_.*x_]^m_.*(a_+b_.*(f_.*cos[d_.+e_.*x_])^n_+c_.*(f_.*cos[d_.+e_.*x_])^n2_.)^p_.,x_Symbol] :=
           Module[{g=FreeFactors[Cos[d+e*x],x]},
           -g^(m+1)/e \\[Star] Subst[Int[x^m*(a+b*(f*g*x)^n+c*(f*g*x)^(2*n))^p/(1-g^2*x^2)^((m+1)/2),x],x,Cos[d+e*x]/g]] /;
-        FreeQ[{a,b,c,d,e,f,n},x] && IntegerQ[(m-1)/2] && IntegerQ[2*p]",
+        FreeQ[{a,b,c,d,e,f,n},x] && EqQ[n2,2*n] && IntegerQ[(m-1)/2] && IntegerQ[2*p]",
         desc: "Integration by substitution",
         refs: [],
         pattern: i_cot(d__ + e__ * x_).pow(m_)
@@ -934,6 +937,7 @@ fn push_rules_rule_3750(rules: &mut Vec<RubiRule>) {
         optional: [m_, b__, d__, e__, f__, c__, n2_, p_],
         when: {
             freeq!([a__, b__, c__, d__, e__, f__, n_], x_)
+                && eqq!(n2_, Atom::num(2) * &n_)
                 && integerq!((&m_ - 1) / 2)
                 && integerq!(Atom::num(2) * &p_)
         },
@@ -1234,13 +1238,14 @@ fn push_rules_rule_3758(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_3759(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) assumed the second exponent was twice the first.
     rubi_symb!(a__, b__, c__, d__, e__, f__, m_, n_, n2_, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 3759,
         source: "Int[cot[d_.+e_.*x_]^m_.*(a_+b_.*(f_.*sin[d_.+e_.*x_])^n_+c_.*(f_.*sin[d_.+e_.*x_])^n2_.)^p_.,x_Symbol] :=
           Module[{g=FreeFactors[Sin[d+e*x],x]},
           g^(m+1)/e \\[Star] Subst[Int[(1-g^2*x^2)^((m-1)/2)*(a+b*(f*g*x)^n+c*(f*g*x)^(2*n))^p/x^m,x],x,Sin[d+e*x]/g]] /;
-        FreeQ[{a,b,c,d,e,f,n},x] && IntegerQ[(m-1)/2] && IntegerQ[2*p]",
+        FreeQ[{a,b,c,d,e,f,n},x] && EqQ[n2,2*n] && IntegerQ[(m-1)/2] && IntegerQ[2*p]",
         desc: "Integration by substitution",
         refs: [],
         pattern: i_cot(d__ + e__ * x_).pow(m_)
@@ -1251,6 +1256,7 @@ fn push_rules_rule_3759(rules: &mut Vec<RubiRule>) {
         optional: [m_, b__, d__, e__, f__, c__, n2_, p_],
         when: {
             freeq!([a__, b__, c__, d__, e__, f__, n_], x_)
+                && eqq!(n2_, Atom::num(2) * &n_)
                 && integerq!((&m_ - 1) / 2)
                 && integerq!(Atom::num(2) * &p_)
         },
@@ -1275,13 +1281,14 @@ fn push_rules_rule_3759(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_3760(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) assumed the second exponent was twice the first.
     rubi_symb!(a__, b__, c__, d__, e__, f__, m_, n_, n2_, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 3760,
         source: "Int[tan[d_.+e_.*x_]^m_.*(a_+b_.*(f_.*cos[d_.+e_.*x_])^n_+c_.*(f_.*cos[d_.+e_.*x_])^n2_.)^p_.,x_Symbol] :=
           Module[{g=FreeFactors[Cos[d+e*x],x]},
           -g^(m+1)/e \\[Star] Subst[Int[(1-g^2*x^2)^((m-1)/2)*(a+b*(f*g*x)^n+c*(f*g*x)^(2*n))^p/x^m,x],x,Cos[d+e*x]/g]] /;
-        FreeQ[{a,b,c,d,e,f,n},x] && IntegerQ[(m-1)/2] && IntegerQ[2*p]",
+        FreeQ[{a,b,c,d,e,f,n},x] && EqQ[n2,2*n] && IntegerQ[(m-1)/2] && IntegerQ[2*p]",
         desc: "Integration by substitution",
         refs: [],
         pattern: i_tan(d__ + e__ * x_).pow(m_)
@@ -1292,6 +1299,7 @@ fn push_rules_rule_3760(rules: &mut Vec<RubiRule>) {
         optional: [m_, b__, d__, e__, f__, c__, n2_, p_],
         when: {
             freeq!([a__, b__, c__, d__, e__, f__, n_], x_)
+                && eqq!(n2_, Atom::num(2) * &n_)
                 && integerq!((&m_ - 1) / 2)
                 && integerq!(Atom::num(2) * &p_)
         },

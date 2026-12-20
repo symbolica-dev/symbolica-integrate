@@ -648,6 +648,7 @@ fn push_rules_rule_2916(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_2917(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) treated a variable exponent q as a constant.
     rubi_symb!(symbols;
         m_, n_, p_, q_, a__, b__, c__, d__, e__, f__, g__, h__, x_, r_
     );
@@ -656,14 +657,14 @@ fn push_rules_rule_2917(rules: &mut Vec<RubiRule>) {
         source: "Int[(h_.*x_)^m_*(f_.+g_.*x_)^r_.*(a_.+b_.*Log[c_.*(d_+e_.*x_^n_.)^p_.])^q_.,x_Symbol] :=
           With[{k=Denominator[m]},
           k/h \\[Star] Subst[Int[x^(k*(m+1)-1)*(f+g*x^k/h)^r*(a+b*Log[c*(d+e*x^(k*n)/h^n)^p])^q,x],x,(h*x)^(1/k)]] /;
-        FreeQ[{a,b,c,d,e,f,g,h,p,r},x] && FractionQ[m] && IntegerQ[n] && IntegerQ[r]",
+        FreeQ[{a,b,c,d,e,f,g,h,p,q,r},x] && FractionQ[m] && IntegerQ[n] && IntegerQ[r]",
         desc: "Integration by substitution",
         refs: [],
         pattern:  rubi_shared_pattern_4(symbols),
         with: [h__, m_, f__, g__, r_, a__, b__, c__, d__, e__, n_, p_, q_, x_],
         optional: [h__, f__, g__, r_, a__, b__, c__, e__, n_, p_, q_],
         when: {
-            freeq!([a__, b__, c__, d__, e__, f__, g__, h__, p_, r_], x_)
+            freeq!([a__, b__, c__, d__, e__, f__, g__, h__, p_, q_, r_], x_)
                 && fractionq!(m_)
                 && integerq!(n_)
                 && integerq!(r_)
@@ -988,13 +989,14 @@ fn push_rules_rule_2926(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_2927(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) divided only the 1 by n in the substitution exponent.
     rubi_symb!(symbols;
         m_, n_, p_, q_, a__, b__, c__, d__, e__, f__, g__, x_, r_, s_
     );
     rules.push_rubi_rule(rubi_rule!(
         order: 2927,
         source: "Int[x_^m_.*(f_+g_.*x_^s_)^r_.*(a_.+b_.*Log[c_.*(d_+e_.*x_^n_)^p_.])^q_.,x_Symbol] :=
-          1/n \\[Star] Subst[Int[x^(m+1/n-1)*(f+g*x^(s/n))^r*(a+b*Log[c*(d+e*x)^p])^q,x],x,x^n] /;
+          1/n \\[Star] Subst[Int[x^((m+1)/n-1)*(f+g*x^(s/n))^r*(a+b*Log[c*(d+e*x)^p])^q,x],x,x^n] /;
         FreeQ[{a,b,c,d,e,f,g,m,n,p,q,r,s},x] && FractionQ[n] && IntegerQ[1/n] && IntegerQ[s/n]",
         desc: "Integration by substitution",
         refs: [],
@@ -1011,7 +1013,7 @@ fn push_rules_rule_2927(rules: &mut Vec<RubiRule>) {
             let substitution_guard = fresh_substitution_symbol().unwrap();
             let substitution_symbol = substitution_guard.symbol();
             let sub_atom = Atom::var(substitution_symbol);
-            let transformed_integrand = sub_atom.pow(&m_ + Atom::num(1) / &n_ - 1)
+            let transformed_integrand = sub_atom.pow((&m_ + 1) / &n_ - 1)
                 * (&f__ + &g__ * sub_atom.pow(&s_ / &n_)).pow(&r_)
                 * (&a__ + &b__ * (&c__ * (&d__ + &e__ * &sub_atom).pow(&p_)).log()).pow(&q_);
             let transformed_primitive = rubi_rhs_int(&transformed_integrand, substitution_symbol);
@@ -1023,6 +1025,7 @@ fn push_rules_rule_2927(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_2928(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) treated a variable exponent q as a constant.
     rubi_symb!(symbols;
         m_, n_, p_, q_, a__, b__, c__, d__, e__, f__, g__, h__, x_, r_, s_
     );
@@ -1031,14 +1034,14 @@ fn push_rules_rule_2928(rules: &mut Vec<RubiRule>) {
         source: "Int[(h_.*x_)^m_*(f_.+g_.*x_^s_.)^r_.*(a_.+b_.*Log[c_.*(d_+e_.*x_^n_.)^p_.])^q_.,x_Symbol] :=
           With[{k=Denominator[m]},
           k/h \\[Star] Subst[Int[x^(k*(m+1)-1)*(f+g*x^(k*s)/h^s)^r*(a+b*Log[c*(d+e*x^(k*n)/h^n)^p])^q,x],x,(h*x)^(1/k)]] /;
-        FreeQ[{a,b,c,d,e,f,g,h,p,r},x] && FractionQ[m] && IntegerQ[n] && IntegerQ[s]",
+        FreeQ[{a,b,c,d,e,f,g,h,p,q,r},x] && FractionQ[m] && IntegerQ[n] && IntegerQ[s]",
         desc: "Integration by substitution",
         refs: [],
         pattern:  rubi_shared_pattern_5(symbols),
         with: [h__, m_, f__, g__, s_, r_, a__, b__, c__, d__, e__, n_, p_, q_, x_],
         optional: [h__, f__, g__, s_, r_, a__, b__, c__, e__, n_, p_, q_],
         when: {
-            freeq!([a__, b__, c__, d__, e__, f__, g__, h__, p_, r_], x_)
+            freeq!([a__, b__, c__, d__, e__, f__, g__, h__, p_, q_, r_], x_)
                 && fractionq!(m_)
                 && integerq!(n_)
                 && integerq!(s_)

@@ -1302,11 +1302,12 @@ fn push_rules_rule_6953(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_6954(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) substituted the integrand without first integrating it.
     rubi_symb!(capital_f_, a__, b__, c__, d__, n_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 6954,
         source: "Int[F_[d_.*(a_.+b_.*Log[c_.*x_^n_.])]/x_,x_Symbol] :=
-          1/n \\[Star] Subst[F[d*(a+b*x)],x,Log[c*x^n]] /;
+          1/n \\[Star] Subst[Int[F[d*(a+b*x)],x],x,Log[c*x^n]] /;
         FreeQ[{a,b,c,d,n},x] && MemberQ[{Erf,Erfc,Erfi},F]",
         desc: "Integration by substitution",
         refs: [],
@@ -1331,7 +1332,8 @@ fn push_rules_rule_6954(rules: &mut Vec<RubiRule>) {
             let sub_atom = Atom::var(sub);
             let payload =
                 rubi_function_head_symbol(&capital_f_).rubi_rhs().call(&d__ * (&a__ + &b__ * sub_atom));
-            rubi_star(Atom::num(1) / &n_, rubi_subst(&payload, sub, (&c__ * x_.pow(&n_)).log()))
+            let primitive = rubi_rhs_int(&payload, sub);
+            rubi_star(Atom::num(1) / &n_, rubi_subst(&primitive, sub, (&c__ * x_.pow(&n_)).log()))
         },
     ));
 }
@@ -1723,12 +1725,13 @@ fn push_rules_rule_6970(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_6971(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) tested the wrong coefficients for proportional linear factors.
     rubi_symb!(capital_f_, a__, b__, c__, d_, e__, f__, g_, h__, m_, n_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 6971,
         source: "Int[(g_+h_. x_)^m_.*F_[f_.*(a_.+b_.*Log[c_.*(d_+e_.*x_)^n_.])],x_Symbol] :=
           1/e \\[Star] Subst[Int[(g*x/d)^m*F[f*(a+b*Log[c*x^n])],x],x,d+e*x] /;
-        FreeQ[{a,b,c,d,e,f,g,m,n},x] && EqQ[e*f-d*g,0] &&
+        FreeQ[{a,b,c,d,e,f,g,h,m,n},x] && EqQ[e*g-d*h,0] &&
           MemberQ[{Erf,Erfc,Erfi,FresnelS,FresnelC,ExpIntegralEi,SinIntegral,CosIntegral,SinhIntegral,CoshIntegral},F]",
         desc: "Substitute a new variable and integrate the transformed expression.",
         refs: [],

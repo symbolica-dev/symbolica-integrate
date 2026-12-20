@@ -923,12 +923,13 @@ fn push_rules_rule_1591(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_1592(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) scaled the quadratic term by f^k instead of f^2.
     rubi_symb!(symbols; a__, b__, c__, d__, e__, f__, m_, p_, q_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 1592,
         source: "Int[(f_.*x_)^m_*(d_+e_.*x_^2)^q_.*(a_+b_.*x_^2+c_.*x_^4)^p_,x_Symbol] :=
           With[{k=Denominator[m]},
-          k/f \\[Star] Subst[Int[x^(k*(m+1)-1)*(d+e*x^(2*k)/f^2)^q*(a+b*x^(2*k)/f^k+c*x^(4*k)/f^4)^p,x],x,(f*x)^(1/k)]] /;
+          k/f \\[Star] Subst[Int[x^(k*(m+1)-1)*(d+e*x^(2*k)/f^2)^q*(a+b*x^(2*k)/f^2+c*x^(4*k)/f^4)^p,x],x,(f*x)^(1/k)]] /;
         FreeQ[{a,b,c,d,e,f,p,q},x] && NeQ[b^2-4*a*c,0] && FractionQ[m] && IntegerQ[p]",
         desc: "Integration by substitution",
         refs: [],
@@ -951,7 +952,7 @@ fn push_rules_rule_1592(rules: &mut Vec<RubiRule>) {
             let transformed_integrand = sub_atom.pow((&k * (&m_ + Atom::num(1))).expand() - Atom::num(1))
                 * (&d__ + &e__ * sub_atom.pow(Atom::num(2) * &k) / f__.pow(2)).pow(&q_)
                 * (&a__
-                    + &b__ * sub_atom.pow(Atom::num(2) * &k) / f__.pow(&k)
+                    + &b__ * sub_atom.pow(Atom::num(2) * &k) / f__.pow(2)
                     + &c__ * sub_atom.pow(Atom::num(4) * &k) / f__.pow(4))
                 .pow(&p_);
             let substituted = rubi_subst(
@@ -965,12 +966,13 @@ fn push_rules_rule_1592(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_1593(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) did not raise f to the corresponding powers of x.
     rubi_symb!(symbols; a__, c__, d__, e__, f__, m_, p_, q_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 1593,
         source: "Int[(f_.*x_)^m_*(d_+e_.*x_^2)^q_.*(a_+c_.*x_^4)^p_,x_Symbol] :=
           With[{k=Denominator[m]},
-          k/f \\[Star] Subst[Int[x^(k*(m+1)-1)*(d+e*x^(2*k)/f)^q*(a+c*x^(4*k)/f)^p,x],x,(f*x)^(1/k)]] /;
+          k/f \\[Star] Subst[Int[x^(k*(m+1)-1)*(d+e*x^(2*k)/f^2)^q*(a+c*x^(4*k)/f^4)^p,x],x,(f*x)^(1/k)]] /;
         FreeQ[{a,c,d,e,f,p,q},x] && FractionQ[m] && IntegerQ[p]",
         desc: "Integration by substitution",
         refs: [],
@@ -990,8 +992,8 @@ fn push_rules_rule_1593(rules: &mut Vec<RubiRule>) {
             let sub = sub_guard.symbol();
             let sub_atom = Atom::var(sub);
             let transformed_integrand = sub_atom.pow((&k * (&m_ + Atom::num(1))).expand() - Atom::num(1))
-                * (&d__ + &e__ * sub_atom.pow(Atom::num(2) * &k) / &f__).pow(&q_)
-                * (&a__ + &c__ * sub_atom.pow(Atom::num(4) * &k) / &f__).pow(&p_);
+                * (&d__ + &e__ * sub_atom.pow(Atom::num(2) * &k) / f__.pow(2)).pow(&q_)
+                * (&a__ + &c__ * sub_atom.pow(Atom::num(4) * &k) / f__.pow(4)).pow(&p_);
             let substituted = rubi_subst(
                 &rubi_rhs_int(&transformed_integrand, sub),
                 sub,
@@ -2799,10 +2801,11 @@ fn push_rules_rule_1637(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_1638(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) allowed a zero denominator in the square root of c/a.
     rubi_symb!(symbols; a__, b__, c__, d__, e__, m_, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 1638,
-        source: "Int[x_^m_*(a_.+b_.*x_^2+c_.*x_^4)^p_/(d_+e_.*x_^2),x_Symbol] :=
+        source: "Int[x_^m_*(a_+b_.*x_^2+c_.*x_^4)^p_/(d_+e_.*x_^2),x_Symbol] :=
           -(-d/e)^(m/2)*(c*d^2-b*d*e+a*e^2)^(p+1/2)/(e^(2*p)*(Rt[c/a,2]*d-e)) \\[Star]
             Int[(1+Rt[c/a,2]*x^2)/((d+e*x^2)*Sqrt[a+b*x^2+c*x^4]),x] +
           (c*d^2-b*d*e+a*e^2)^(p+1/2)/(Rt[c/a,2]*d-e) \\[Star] Int[(a+b*x^2+c*x^4)^p*
@@ -2812,7 +2815,7 @@ fn push_rules_rule_1638(rules: &mut Vec<RubiRule>) {
         refs: [],
         pattern:  rubi_shared_pattern_14(symbols),
         with: [m_, a__, b__, c__, p_, d__, e__, x_],
-        optional: [a__, b__, c__, e__],
+        optional: [b__, c__, e__],
         x_free: [a__, b__, c__, d__, e__],
         when: {
             freeq!([a__, b__, c__, d__, e__], x_)
@@ -2820,6 +2823,7 @@ fn push_rules_rule_1638(rules: &mut Vec<RubiRule>) {
                 && iltq!(&p_ + Atom::num((1, 2)), 0)
                 && igtq!(&m_ / Atom::num(2), 0)
                 && neq!(&c__ * d__.pow(2) - &a__ * e__.pow(2), 0)
+                && neq!(a__, 0)
                 && posq!(&c__ / &a__)
         },
         rhs: {
@@ -3009,10 +3013,11 @@ fn push_rules_rule_1641(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_1642(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) allowed a zero denominator in the square root of c/a.
     rubi_symb!(symbols; a__, b__, c__, d__, e__, m_, p_, x_);
     rules.push_rubi_rule(rubi_rule!(
         order: 1642,
-        source: "Int[x_^m_*(a_.+b_.*x_^2+c_.*x_^4)^p_/(d_+e_.*x_^2),x_Symbol] :=
+        source: "Int[x_^m_*(a_+b_.*x_^2+c_.*x_^4)^p_/(d_+e_.*x_^2),x_Symbol] :=
           -(-d/e)^(m/2)*(c*d^2-b*d*e+a*e^2)^(p+1/2)/(e^(2*p)*(Rt[c/a,2]*d-e)) \\[Star]
             Int[(1+Rt[c/a,2]*x^2)/((d+e*x^2)*Sqrt[a+b*x^2+c*x^4]),x] +
           (-d/e)^(m/2)*(c*d^2-b*d*e+a*e^2)^(p+1/2)/(Rt[c/a,2]*d-e) \\[Star] Int[x^m*(a+b*x^2+c*x^4)^p*
@@ -3022,7 +3027,7 @@ fn push_rules_rule_1642(rules: &mut Vec<RubiRule>) {
         refs: [],
         pattern:  rubi_shared_pattern_14(symbols),
         with: [m_, a__, b__, c__, p_, d__, e__, x_],
-        optional: [a__, b__, c__, e__],
+        optional: [b__, c__, e__],
         x_free: [a__, b__, c__, d__, e__],
         when: {
             freeq!([a__, b__, c__, d__, e__], x_)
@@ -3030,6 +3035,7 @@ fn push_rules_rule_1642(rules: &mut Vec<RubiRule>) {
                 && iltq!(&p_ + Atom::num((1, 2)), 0)
                 && iltq!(&m_ / Atom::num(2), 0)
                 && neq!(&c__ * d__.pow(2) - &a__ * e__.pow(2), 0)
+                && neq!(a__, 0)
                 && posq!(&c__ / &a__)
         },
         rhs: {

@@ -1217,7 +1217,8 @@ fn push_rules_rule_822(rules: &mut Vec<RubiRule>) {
             let r = rubi_numerator(&root);
             let s = rubi_denominator_atom(&root);
             let denominator = &a__ * &n_ * s.pow(&m_);
-            let linear_integrand = Atom::num(1) / (&r + x_);
+            // Port correction: the upstream linear factor includes the root denominator s.
+            let linear_integrand = Atom::num(1) / (&r + &s * x_);
             let linear = rubi_rhs_int(&linear_integrand, x_);
             let pi = Atom::var(Symbol::PI);
             let mut sum = Atom::num(0);
@@ -1268,7 +1269,8 @@ fn push_rules_rule_823(rules: &mut Vec<RubiRule>) {
             let r = rubi_numerator(&root);
             let s = rubi_denominator_atom(&root);
             let denominator = &a__ * &n_ * s.pow(&m_);
-            let linear_integrand = Atom::num(1) / (&r - x_);
+            // Port correction: the upstream linear factor includes the root denominator s.
+            let linear_integrand = Atom::num(1) / (&r - &s * x_);
             let linear = rubi_rhs_int(&linear_integrand, x_);
             let pi = Atom::var(Symbol::PI);
             let mut sum = Atom::num(0);
@@ -2467,12 +2469,13 @@ fn push_rules_rule_854(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_855(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) factored the transformed denominator incorrectly.
     rubi_symb!(symbols; a1__, b1__, a2__, m_, n_, p_, x_, b2__);
     rules.push_rubi_rule(rubi_rule!(
         order: 855,
         source: "Int[x_^m_.*(a1_+b1_.*x_^n_)^p_*(a2_+b2_.*x_^n_)^p_,x_Symbol] :=
           (a1*a2)^(p+(m+1)/(2*n)) \\[Star]
-            Subst[Int[x^m/((1-b1*x^n)^(p+(m+1)/(2*n)+1)*(1-b2*x^n)^(p+(m+1)/(2*n)+1)),x],x,
+            Subst[Int[x^m/(1-b1*b2*x^(2*n))^(p+(m+1)/(2*n)+1),x],x,
               x/((a1+b1*x^n)^(1/(2*n))*(a2+b2*x^n)^(1/(2*n)))] /;
         FreeQ[{a1,b1,a2,b2},x] && EqQ[a2*b1+a1*b2,0] && IGtQ[2*n,0] && LtQ[-1,p,0] && NeQ[p,-1/2] && IntegersQ[m,p+(m+1)/(2*n)]",
         desc: "Substitute a new variable and integrate the transformed expression.",
@@ -2495,8 +2498,8 @@ fn push_rules_rule_855(rules: &mut Vec<RubiRule>) {
             let sub = sub_guard.symbol();
             let sub_atom = Atom::var(sub);
             let transformed_integrand = sub_atom.pow(&m_)
-                / ((Atom::num(1) - &b1__ * sub_atom.pow(&n_)).pow(&exponent_sum + Atom::num(1))
-                    * (Atom::num(1) - &b2__ * sub_atom.pow(&n_)).pow(&exponent_sum + Atom::num(1)));
+                / (Atom::num(1) - &b1__ * &b2__ * sub_atom.pow(Atom::num(2) * &n_))
+                    .pow(&exponent_sum + 1);
             let transformed = rubi_rhs_int(&transformed_integrand, sub);
 
             let monomial = x_.pow(&n_);
@@ -2555,12 +2558,13 @@ fn push_rules_rule_856(rules: &mut Vec<RubiRule>) {
 }
 
 fn push_rules_rule_857(rules: &mut Vec<RubiRule>) {
+    // Upstream Rubi (#66) factored the transformed denominator incorrectly.
     rubi_symb!(symbols; a1__, b1__, a2__, m_, n_, p_, x_, b2__);
     rules.push_rubi_rule(rubi_rule!(
         order: 857,
         source: "Int[x_^m_.*(a1_+b1_.*x_^n_)^p_*(a2_+b2_.*x_^n_)^p_,x_Symbol] :=
           (a1/(a1+b1*x^n))^(p+(m+1)/(2*n))*(a1+b1*x^n)^(p+(m+1)/(2*n))*(a2/(a2+b2*x^n))^(p+(m+1)/(2*n))*(a2+b2*x^n)^(p+(m+1)/(2*n)) \\[Star]
-            Subst[Int[x^m/((1-b1*x^n)^(p+(m+1)/(2*n)+1)*(1-b2*x^n)^(p+(m+1)/(2*n)+1)),x],x,
+            Subst[Int[x^m/(1-b1*b2*x^(2*n))^(p+(m+1)/(2*n)+1),x],x,
               x/((a1+b1*x^n)^(1/(2*n))*(a2+b2*x^n)^(1/(2*n)))] /;
         FreeQ[{a1,b1,a2,b2},x] && EqQ[a2*b1+a1*b2,0] && IGtQ[2*n,0] && LtQ[-1,p,0] && NeQ[p,-1/2] &&
           IntegerQ[m] && LtQ[Denominator[p+(m+1)/(2*n)],Denominator[p]]",
@@ -2588,8 +2592,8 @@ fn push_rules_rule_857(rules: &mut Vec<RubiRule>) {
             let sub = sub_guard.symbol();
             let sub_atom = Atom::var(sub);
             let transformed_integrand = sub_atom.pow(&m_)
-                / ((Atom::num(1) - &b1__ * sub_atom.pow(&n_)).pow(&exponent_sum + Atom::num(1))
-                    * (Atom::num(1) - &b2__ * sub_atom.pow(&n_)).pow(&exponent_sum + Atom::num(1)));
+                / (Atom::num(1) - &b1__ * &b2__ * sub_atom.pow(Atom::num(2) * &n_))
+                    .pow(&exponent_sum + 1);
             let transformed = rubi_rhs_int(&transformed_integrand, sub);
 
             let monomial = x_.pow(&n_);
